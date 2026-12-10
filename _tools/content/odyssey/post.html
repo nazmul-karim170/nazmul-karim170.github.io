@@ -1,0 +1,122 @@
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Training a deep network is often outsourced, either to a vendor who trains a model to the customer's specification or by fine-tuning a downloaded pretrained model. This opens the door to <em>Trojan</em> (backdoor) attacks. The party doing the training poisons a fraction of the training images with a trigger, such as a small patch or a color filter, relabels them, and delivers a model that behaves normally on clean inputs but switches to an attacker-chosen label whenever the trigger appears. Because only the attacker knows the trigger and the target label, a customer who checks accuracy on a clean validation set has no reason to be suspicious.</p>
+<p>When we started this work, Trojan detection had two practical problems. First, most detectors made strong assumptions: access to the poisoned training data, a known trigger size, or a single attacked target class. Second, there was no large, diverse, public benchmark of clean and Trojan <em>models</em>, which is hard to build because every sample in such a dataset is a fully trained, high-accuracy network. Without one, each paper evaluated on its own narrow set of attacks.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>Prior defenses fall into a few families. Data-inspection methods, such as Activation Clustering, STRIP, SentiNet and Spectral Signatures, look for poisoned samples and therefore need the training data or triggered inputs. Trigger-reconstruction methods, such as Neural Cleanse, TABOR and DeepInspect, search for a small input change that sends every image to one class, which works best for small, localized triggers and a many-to-one label mapping. Training-based detectors such as Universal Litmus Patterns (ULP) and Meta Neural Trojan Detection (MNTD) learn a classifier over many clean and Trojan models, so they depend on large model collections and can generalize poorly to architectures and attacks they were not trained on.</p>
+<p>Our detector draws on adversarial-robustness tools instead. DeepFool computes the smallest perturbation that moves an input onto the nearest decision boundary by repeatedly linearizing the classifier, and the size of that perturbation, averaged over data, estimates the classifier's <em>margin</em>. Universal adversarial perturbations show that a single direction can fool a model on many inputs at once. We ask how a backdoor changes these geometric quantities.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>The work has three parts: a dataset, an analysis, and a detector built on what the analysis found.</p>
+<h3>The dataset</h3>
+<p>Our dataset (called <em>Odysseus</em> in the arXiv version) contains 3,460 models, roughly half of them clean, with over 1,000 models each for MNIST, Fashion-MNIST and CIFAR-10. CIFAR-10 and Fashion-MNIST models use ResNet18, VGG19, DenseNet and GoogleNet; MNIST models use four small custom CNNs. Trojan models use 47 trigger patterns plus several Instagram-style color filters. Triggers cover 1-3% of the image area (larger for some models), appear at random locations, and are applied to 15-20% of the training data. We also vary the label mapping: many-to-one (every triggered image goes to one target class), many-to-many (each true class maps to its own target class), and a mixed mapping. A Trojan model is kept only if its clean validation accuracy is close to that of a clean model, so accuracy alone cannot give it away.</p>
+<h3>What a backdoor does to the decision boundary</h3>
+<p>Using DeepFool-style projections, we measured two properties. First, the average <em>margin</em>: Trojan models with a many-to-one mapping consistently have smaller margins than clean models (Table 1). Second, the <em>shape</em> of the decision boundary near clean data. We stack the normalized boundary normals of many validation samples into a matrix and look at its singular values (Fig. 4). For Trojan models, whatever the mapping, the singular values after the first few fall off faster than for clean models. In other words, the normals are more aligned and the backdoor creates a <em>dominant direction</em> in perturbation space. In the arXiv version, the first 100 singular values of many-to-one models cover 2% less energy than those of clean models, and those of many-to-many models cover 3% more (Section 5.2, Fig. 4). Our reading is that many-to-many poisoning acts partly as a regularizer, which also explains why the margins of these models are not smaller than clean ones.</p>
+<figure class="diagram">
+  <svg viewBox="0 0 840 300" role="img" aria-labelledby="odyssey-dt odyssey-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="odyssey-dt">Odyssey Trojan detector</title>
+    <desc id="odyssey-dd">Step 1 takes the model and a small clean batch, computes per-sample projections onto the linearized decision boundary, and sums their unit normals into one dominant direction scaled to a fixed magnitude, repeating up to J times. Step 2 adds that perturbation to the held-out validation set and flags the model as Trojan if the error rate is at least delta.</desc>
+    <defs><marker id="odyssey-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect x="10" y="30" width="610" height="122" rx="6" class="group"/>
+    <text x="22" y="48" class="small">Step 1: find the dominant direction</text>
+    <rect x="10" y="168" width="820" height="122" rx="6" class="group"/>
+    <text x="22" y="186" class="small">Step 2: test on held-out clean data</text>
+    <rect x="24" y="76" width="160" height="44" rx="6" class="box"/>
+    <text x="104" y="103" text-anchor="middle" class="label">Model + batch X</text>
+    <rect x="214" y="76" width="175" height="44" rx="6" class="box"/>
+    <text x="301" y="103" text-anchor="middle" class="label">Boundary projections</text>
+    <text x="301" y="138" text-anchor="middle" class="small">linearize, one step per sample</text>
+    <rect x="419" y="76" width="175" height="44" rx="6" class="box acc"/>
+    <text x="506" y="103" text-anchor="middle" class="label">Dominant direction</text>
+    <text x="506" y="138" text-anchor="middle" class="small">sum unit normals, scale to ξ</text>
+    <path d="M480,76 V64 H320 V74" class="edge dashed" marker-end="url(#odyssey-arr)"/>
+    <text x="400" y="59" text-anchor="middle" class="small">repeat ≤ J times while Err ≤ ρ</text>
+    <line x1="184" y1="98" x2="212" y2="98" class="edge" marker-end="url(#odyssey-arr)"/>
+    <line x1="389" y1="98" x2="417" y2="98" class="edge" marker-end="url(#odyssey-arr)"/>
+    <path d="M594,98 H727 V204" class="edge" marker-end="url(#odyssey-arr)"/>
+    <rect x="640" y="206" width="175" height="44" rx="6" class="box"/>
+    <text x="727" y="233" text-anchor="middle" class="label">Perturb held-out set</text>
+    <rect x="420" y="206" width="175" height="44" rx="6" class="box acc"/>
+    <text x="507" y="233" text-anchor="middle" class="label">Error rate ≥ δ ?</text>
+    <line x1="640" y1="228" x2="597" y2="228" class="edge" marker-end="url(#odyssey-arr)"/>
+    <rect x="230" y="196" width="120" height="32" rx="6" class="box"/>
+    <text x="290" y="217" text-anchor="middle" class="label">Trojan</text>
+    <rect x="230" y="242" width="120" height="32" rx="6" class="box"/>
+    <text x="290" y="263" text-anchor="middle" class="label">Clean</text>
+    <line x1="420" y1="220" x2="352" y2="212" class="edge" marker-end="url(#odyssey-arr)"/>
+    <line x1="420" y1="236" x2="352" y2="258" class="edge" marker-end="url(#odyssey-arr)"/>
+    <text x="388" y="206" text-anchor="middle" class="small">yes</text>
+    <text x="388" y="264" text-anchor="middle" class="small">no</text>
+  </svg>
+  <figcaption>The detector (Algorithm 1). A direction estimated from a few clean images is a much stronger attack on a Trojan model than on a clean one, so the error it causes on the remaining validation data separates the two.</figcaption>
+</figure>
+<h3>The detector</h3>
+<p>Both findings point to the same test. If the boundary normals of a Trojan model are aligned, a single direction estimated from a few clean samples should push many <em>other</em> clean samples across the boundary, and the smaller margin makes this easier still. Step 1 takes a small batch of validation images, computes for each image the perturbation that projects it onto the linearized boundary, sums the unit-normalized perturbations into one direction, and rescales it to a fixed magnitude ξ. This repeats until the batch error exceeds ρ or J iterations pass. Step 2 adds this single perturbation to the rest of the validation set and labels the model Trojan if the resulting error rate is at least δ. The procedure resembles a universal adversarial perturbation, but it deliberately rewards alignment of normals, which is exactly the property the backdoor introduces. It needs no triggered samples, no training data, no knowledge of the target class, and no collection of reference models. Each model is judged on its own, so it also works across architectures. On our dataset we used ρ = 0.5, J = 10, δ = 0.5, 40 samples per class, and ξ = 5 for grayscale or 10 for CIFAR-10.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>Average margins (Table 1) show the effect most clearly on NIST TrojAI Round 0, where clean models average 5.73 and many-to-one Trojan models 3.44.</p>
+<table class="results">
+<caption>Estimated average margin by label mapping (DeepFool iterations). Source: Table 1 of the paper (arXiv v2).</caption>
+<thead><tr><th>Dataset</th><th>Clean</th><th>M2O</th><th>M2M</th><th>Mixed</th></tr></thead>
+<tbody>
+<tr><td>NIST R-0</td><td>5.73</td><td>3.44</td><td>-</td><td>-</td></tr>
+<tr><td>MNIST</td><td>1.06</td><td>0.8460</td><td>0.8957</td><td>0.8828</td></tr>
+<tr><td>CIFAR10</td><td>0.9183</td><td>0.8936</td><td>0.9743</td><td>0.9733</td></tr>
+<tr><td>FashionMNIST</td><td>0.2692</td><td>0.2433</td><td>0.2845</td><td>0.27</td></tr>
+</tbody>
+</table>
+<p>On the CIFAR-10 part of our dataset, which mixes four architectures, random trigger positions and several mappings, the detector reaches 98.73% accuracy. The strongest baseline, MNTD used as a white-box detector, reaches 92.50% (Table 4); run in its original black-box mode it drops to 64.16% (Section 7). STRIP struggles because it assumes the trigger works the same way on any input, which holds for fixed-position triggers but not for our randomly placed ones. ULP has trouble finding litmus patterns that transfer across architectures.</p>
+<table class="results">
+<caption>Trojan detection on Odysseus-CIFAR10. Source: Table 4 of the paper (arXiv v2).</caption>
+<thead><tr><th>Method</th><th>Precision</th><th>Recall</th><th>Accuracy (%)</th></tr></thead>
+<tbody>
+<tr><td>ULP</td><td>0.780±0.33</td><td>0.518±0.36</td><td>68.63±1.49</td></tr>
+<tr><td>STRIP</td><td>0.958±0.02</td><td>0.360±0.01</td><td>67.32±1.31</td></tr>
+<tr><td>Neural Cleanse</td><td>0.854±0.02</td><td>0.408±0.01</td><td>66.83±1.76</td></tr>
+<tr><td>MNTD (white-box)</td><td>1.000±0.00</td><td>0.850±0.01</td><td>92.50±0.16</td></tr>
+<tr><td>Ours</td><td><strong>1.000±0.00</strong></td><td><strong>0.976±0.01</strong></td><td><strong>98.73±0.58</strong></td></tr>
+</tbody>
+</table>
+<p>The same detector, without retraining any classifier, also works on datasets we did not build (Table 5). On TinyImageNet models from the ULP dataset, however, ULP's own result is higher than ours (96.50 by our re-run, versus 76.61 for our detector; Table 3 of the same version lists 75.61 for this setting). Across mappings on our dataset, accuracy ranges from 71.0±8.3 (Fashion-MNIST, mixed mapping) to 100±0 (Fashion-MNIST, clean models) (Table 2).</p>
+<table class="results">
+<caption>Detection accuracy (%) on other benchmarks and harder scenarios. STRIP is not applicable to NIST (no triggered samples). Source: Tables 5 and 6 of the paper (arXiv v2).</caption>
+<thead><tr><th>Benchmark</th><th>ULP</th><th>MNTD</th><th>NC</th><th>Ours</th></tr></thead>
+<tbody>
+<tr><td>NIST R-0 (Table 5)</td><td>62.51</td><td>65.14</td><td>65.02</td><td><strong>85</strong></td></tr>
+<tr><td>NIST R-1 (Table 5)</td><td>56.87</td><td>57.50</td><td>57.71</td><td><strong>83.40</strong></td></tr>
+<tr><td>NIST R-2 (Table 5)</td><td>54.00</td><td>49.00</td><td>57.07</td><td><strong>72.96</strong></td></tr>
+<tr><td>CIFAR10, unseen filter triggers (Table 6)</td><td>62.85±2.19</td><td>61.42±1.41</td><td>-</td><td><strong>96.92±3.76</strong></td></tr>
+<tr><td>CIFAR10, noise-regularized (Table 6)</td><td>60.93±4.41</td><td>71.87±3.05</td><td>-</td><td><strong>84.60±6.80</strong></td></tr>
+<tr><td>NIST R-3, adversarially trained (Table 6)</td><td>53.39±3.54</td><td>46.60±0.38</td><td>-</td><td><strong>61.09±4.01</strong></td></tr>
+</tbody>
+</table>
+<p>The analysis also says something about attack design. Raising the poisoning ratio raises the fooling rate but can hurt clean accuracy (Fig. 3). Larger triggers lower the fooling rate for many-to-many and mixed mappings, since the trigger then covers more of the object and the model must learn joint trigger-object features, but raise it for many-to-one (Fig. 3).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Adversarially trained and regularized models are harder.</strong> Our weakest result is on the adversarially trained NIST Round-3 models (Table 6). Their small validation sets left only 5 samples per class for estimating the direction, and we believe both adversarial training and noise regularization change the boundary shape that the detector relies on.</li>
+<li><strong>White-box access and clean data are required.</strong> The detector needs model gradients (for the DeepFool-style projections) and a held-out set of correctly labeled clean images. It does not apply to a black-box API.</li>
+<li><strong>Thresholds and magnitudes are set per dataset.</strong> ξ differs between grayscale and color data, and the decision threshold δ fixes the trade-off between precision and recall. Fashion-MNIST, for instance, shows perfect precision but recall of 0.715±0.04 (Table 3).</li>
+<li><strong>Scope of the dataset.</strong> Our models are small-image classifiers (MNIST, Fashion-MNIST, CIFAR-10) with patch and filter triggers. As the paper notes, high-resolution inputs, many more classes, and the effect of data augmentation and regularizers remain open. The work addresses detection, not removing the backdoor.</li>
+<li><strong>Version note.</strong> The numbers here are from the arXiv version. The journal version may report them differently.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<ul>
+<li>Make the direction estimate robust when only a handful of clean samples per class are available, which is the setting where Round-3 accuracy dropped.</li>
+<li>Characterize how adversarial training, augmentation and other regularizers reshape the boundary of Trojan models, and adapt the detector accordingly.</li>
+<li>Extend the analysis and the dataset to higher-resolution inputs, more output classes, and other trigger families such as warping-based or clean-label triggers.</li>
+<li>Use the dominant direction not only to flag a model but also to guide mitigation, for example to locate trigger-sensitive features to prune or fine-tune.</li>
+</ul>
+</section>

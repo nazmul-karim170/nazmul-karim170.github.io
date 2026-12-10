@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LatentEditor: Text Driven Local Editing of 3D Scenes | Nazmul Karim</title>
+<meta name="description" content="LatentEditor trains a NeRF directly in Stable Diffusion&#x27;s latent space and derives an edit mask from the gap between InstructPix2Pix&#x27;s conditional and unconditional noise predictions, so text edits stay local and need fewer iterations.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; ECCV 2024</div>
+<h1>LatentEditor: Text Driven Local Editing of 3D Scenes</h1>
+<p class="byline">Umar Khalid*, Hasan Iqbal*, <span class="me">Nazmul Karim*</span>, Muhammad Tayyab, Jing Hua, Chen Chen</p>
+<p class="small muted">* equal contribution</p>
+<p class="muted small"><span class="badge">ECCV</span>Computer Vision – ECCV 2024: 18th European Conference, Milan, Italy, September 29–October 4, 2024, Proceedings, Part LXIV, Lecture Notes in Computer Science, pp. 364–380, Springer</p>
+<div class="pub-links"><a href="https://doi.org/10.1007/978-3-031-73039-9_21">paper</a>
+<a href="https://arxiv.org/abs/2312.09313">arXiv</a>
+<a href="https://github.com/umarkhalidAI/LatentEditor">code</a>
+<a href="https://latenteditor.github.io/">project</a>
+<a href="../blog/latenteditor.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> LatentEditor trains a NeRF directly in Stable Diffusion&#x27;s latent space and derives an edit mask from the gap between InstructPix2Pix&#x27;s conditional and unconditional noise predictions, so text edits stay local and need fewer iterations.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Neural radiance fields (NeRFs) reconstruct real scenes well, but editing them is awkward. Geometry and appearance are stored implicitly in network weights, so a change has to be made consistently across every viewpoint. Text-driven editors such as InstructNeRF2NeRF (IN2N) make this accessible: they repeatedly edit the training photographs with the 2D editor InstructPix2Pix (IP2P) and re-fit the NeRF until the scene follows the instruction.</p>
+<p>The weak point of this recipe is locality. IP2P edits the whole image, and IN2N has no mechanism to say <em>where</em> an edit should happen. An instruction such as "give him a blue jacket" can also tint background objects blue, and "give him a black jacket" can change the person's hair (Fig. 3). Prior methods that do edit locally rely on extra inputs: precomputed masks, bounding boxes, or GAN guidance (Table 1). We wanted local edits driven by the text prompt alone, and we wanted them to be cheaper than IN2N's long optimization.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p><strong>InstructPix2Pix</strong> is a latent diffusion model: images are encoded by the Stable Diffusion VAE into a smaller 4-channel latent, and a U-Net predicts the noise in that latent conditioned on the input image and an edit instruction. It is trained so that either condition can be dropped, and at inference the conditional and unconditional predictions are combined with classifier-free guidance.</p>
+<p><strong>IN2N</strong> uses IP2P inside an iterative dataset update: render a training view from the current NeRF, edit it with IP2P, put it back into the training set, and keep optimizing. Over many iterations the 2D edits are distilled into a consistent 3D scene.</p>
+<p><strong>Latent NeRFs</strong>, introduced for shape-guided text-to-3D generation, render Stable Diffusion latents instead of RGB. This is attractive for editing because the diffusion model works in that latent space natively, and the latents are smaller than the images.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>LatentEditor makes two choices. First, we train the NeRF directly in Stable Diffusion's latent space, so edits never have to be projected from latent pixels back to RGB pixels, where small misalignments would hurt NeRF training. Second, we read off <em>where</em> an instruction wants to change the image from IP2P itself, by comparing its noise predictions with and without the text instruction.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 860 255" role="img" aria-labelledby="latenteditor-dt latenteditor-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="latenteditor-dt">LatentEditor pipeline</title>
+    <desc id="latenteditor-dd">Multi-view images are encoded into Stable Diffusion latents to train a latent NeRF with a refinement adapter; rendered latents pass through a delta module that computes an edit mask, IP2P edits only inside the mask, and the edited latents iteratively replace the training latents before decoding to RGB.</desc>
+    <defs><marker id="latenteditor-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="10" y="40" width="150" height="44" rx="6"/>
+    <text class="label" x="85" y="67" text-anchor="middle">Multi-view images</text>
+    <rect class="box" x="190" y="40" width="120" height="44" rx="6"/>
+    <text class="label" x="250" y="67" text-anchor="middle">SD encoder</text>
+    <rect class="box acc" x="340" y="30" width="170" height="64" rx="6"/>
+    <text class="label" x="425" y="58" text-anchor="middle">Latent NeRF</text>
+    <text class="small" x="425" y="78" text-anchor="middle">+ refinement adapter</text>
+    <rect class="box" x="560" y="40" width="120" height="44" rx="6"/>
+    <text class="label" x="620" y="67" text-anchor="middle">SD decoder</text>
+    <rect class="box" x="710" y="40" width="140" height="44" rx="6"/>
+    <text class="label" x="780" y="67" text-anchor="middle">Edited RGB</text>
+    <rect class="box acc" x="340" y="160" width="170" height="64" rx="6"/>
+    <text class="label" x="425" y="188" text-anchor="middle">Delta module</text>
+    <text class="small" x="425" y="208" text-anchor="middle">mask M where Δε ≥ μ</text>
+    <rect class="box" x="560" y="160" width="190" height="64" rx="6"/>
+    <text class="label" x="655" y="188" text-anchor="middle">Masked IP2P edit</text>
+    <text class="small" x="655" y="208" text-anchor="middle">edit inside M, keep rest</text>
+    <line class="edge" x1="160" y1="62" x2="190" y2="62" marker-end="url(#latenteditor-arr)"/>
+    <line class="edge" x1="310" y1="62" x2="340" y2="62" marker-end="url(#latenteditor-arr)"/>
+    <line class="edge" x1="510" y1="62" x2="560" y2="62" marker-end="url(#latenteditor-arr)"/>
+    <line class="edge" x1="680" y1="62" x2="710" y2="62" marker-end="url(#latenteditor-arr)"/>
+    <line class="edge" x1="390" y1="94" x2="390" y2="160" marker-end="url(#latenteditor-arr)"/>
+    <text class="small" x="382" y="132" text-anchor="end">rendered latent</text>
+    <line class="edge" x1="510" y1="192" x2="560" y2="192" marker-end="url(#latenteditor-arr)"/>
+    <path class="edge dashed" d="M655,160 L655,125 L470,125 L470,94" marker-end="url(#latenteditor-arr)"/>
+    <text class="small" x="663" y="130">dataset update</text>
+    <text class="small" x="10" y="248">The text prompt conditions both the delta module and the masked IP2P edit; no masks or boxes are supplied by the user.</text>
+  </svg>
+  <figcaption>LatentEditor trains a NeRF on Stable Diffusion latents and edits it by iterative dataset updates in which a prompt-derived mask keeps edits local. The highlighted blocks are the latent NeRF with its refinement adapter and the delta module.</figcaption>
+</figure>
+
+<p><strong>Latent training.</strong> Each training image is encoded by the Stable Diffusion encoder, and the NeRF is trained to render those 4-channel latents with the usual volume-rendering integral and an L2 loss. Two practical issues come up. Rendered latents are slightly misaligned with true encoder latents, which produces artifacts after decoding; a small refinement adapter (down-convolution, self-attention, up-convolution, added residually) is trained jointly with the NeRF to correct this. Camera poses estimated by structure-from-motion in pixel space also give blurry results in latent space, so we refine camera parameters with a preconditioned, Cholesky-whitened parameterization (inspired by CamP) and a penalty that keeps them close to their initial estimates.</p>
+<p><strong>Delta module.</strong> To find the edit region, we add noise to the original latent up to a fixed timestep and ask IP2P for two noise predictions: one conditioned on the image and the instruction, and one conditioned on the image only. The absolute difference between them, the delta score Δε, is large where the instruction wants a change. Thresholding it at μ gives a binary mask in latent space. Because masks computed per view are not perfectly consistent, we propagate them across views with a zero-shot point tracker seeded by K-Medoids query points.</p>
+<p><strong>Local editing.</strong> During the dataset update, the current render is noised and denoised by IP2P with the instruction, and the result is blended with the original latent through the mask: inside the mask we take the edited latent, outside we keep the original. The edited latent then replaces the training latent for that view. No extra preservation or blending losses are needed. For instructions with several parts, such as "make his hair red and give him a blue jacket", a prompted Llama 2 model splits the instruction and the delta module produces one mask per part.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluate on LLFF, IN2N, NeRFStudio and NeRF-Art scenes against NeRF-Art, Control4D, DreamEditor and IN2N, using 200 edits over 20 scenes. LatentEditor scores best on all three measures: CLIP text-image direction similarity 0.2661 versus 0.2649 for IN2N, CLIP direction consistency 0.9387 versus 0.9358, and Edit PSNR 25.15 versus 24.07 (Table 2). The CLIP gains over IN2N are small; the larger difference is in Edit PSNR, which reflects how much of the unedited scene survives, and that is what local editing is meant to protect.</p>
+<div class="table-scroll"><table class="results">
+<caption>Text alignment and consistency in CLIP space, and Edit PSNR (higher is better), over 200 edits on 20 scenes. Source: Table 2 of the paper (arXiv v4).</caption>
+<thead><tr><th>Method</th><th>CLIP text-image dir. sim.</th><th>CLIP dir. consistency</th><th>Edit PSNR</th></tr></thead>
+<tbody>
+<tr><td>NeRF-Art</td><td>0.2617</td><td>0.9188</td><td>21.04</td></tr>
+<tr><td>Control4D</td><td>0.2378</td><td>0.9263</td><td>19.85</td></tr>
+<tr><td>DreamEditor</td><td>0.2474</td><td>0.9312</td><td>20.67</td></tr>
+<tr><td>IN2N</td><td>0.2649</td><td>0.9358</td><td>24.07</td></tr>
+<tr><td><strong>Ours</strong></td><td><strong>0.2661</strong></td><td><strong>0.9387</strong></td><td><strong>25.15</strong></td></tr>
+</tbody>
+</table></div>
+<p>Unlike the other methods, LatentEditor needs no masks, boxes or GAN guidance and supports both local and multi-attribute edits (Table 1, subset below).</p>
+<div class="table-scroll"><table class="results">
+<caption>Guidance required and editing capabilities (subset of columns). Source: Table 1 of the paper (arXiv v4).</caption>
+<thead><tr><th>Method</th><th>Needs masks / boxes / GAN</th><th>Multi-attribute</th><th>Local editing</th></tr></thead>
+<tbody>
+<tr><td>Blended-NeRF</td><td>Bounding box</td><td>No</td><td>Yes</td></tr>
+<tr><td>DreamEditor</td><td>Pre-computed masks</td><td>No</td><td>Yes</td></tr>
+<tr><td>Control-4D</td><td>GAN guidance</td><td>No</td><td>No</td></tr>
+<tr><td>Instruct-N2N</td><td>None</td><td>No</td><td>No</td></tr>
+<tr><td>LatentEditor (Ours)</td><td>None</td><td>Yes</td><td>Yes</td></tr>
+</tbody>
+</table></div>
+<p><strong>Efficiency.</strong> For the prompt "turn his hair black", LatentEditor reaches the target edit in about 2000 iterations, while IN2N still struggles after 10,000 (Fig. 7). Each of our editing steps is more expensive, because the delta module adds denoising passes, but overall editing is 5 to 8 times faster than IN2N (Sec. 5, Fig. 7). In the setup we used, scenes are first fit for 30,000 iterations and edits then run for 2,000 to 4,000 iterations depending on the number of views (Sec. 4).</p>
+<p><strong>Other findings.</strong> Setting the refinement-loss weight to zero produces visible artifacts in the edited scene (Fig. 8). Using the mask together with an inpainting model (LaMa) also allows object removal, which we compare qualitatively with Gaussian Grouping (Fig. 5). A user study with 500 votes over 3D consistency, content preservation and text fidelity favoured our method (Fig. 6).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Bounded by IP2P.</strong> The edit itself comes from IP2P, so instructions it cannot follow remain out of reach. For "turn the bear into an orange bear", IN2N colours the whole scene at random; LatentEditor keeps the edit controlled but still fails to make the bear orange (Fig. 9).</li>
+<li><strong>Mask quality matters.</strong> Locality depends on the delta-score threshold and on the point tracker that propagates masks across views; if the mask misses part of the target or leaks onto the background, the edit inherits that error.</li>
+<li><strong>Latent-space fidelity.</strong> Working in the VAE latent space requires a refinement adapter and camera refinement to avoid blur and artifacts, adding components that must be trained for each scene.</li>
+<li><strong>Still per-scene optimization.</strong> Editing is faster than IN2N, but every edit still runs thousands of NeRF iterations; it is not a feed-forward editor.</li>
+<li><strong>Evaluation scope.</strong> Quantitative results are CLIP-based scores and Edit PSNR on 20 scenes from four datasets; object removal is shown qualitatively only.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>Because the method is model-agnostic, a stronger instruction-following diffusion editor could be dropped in to address the IP2P failure cases. The delta-score mask is a by-product of the diffusion model and could be made more consistent across views by computing it jointly over several views rather than per view plus tracking. Training directly in latent space should also carry over to explicit representations such as Gaussian splatting, and the same masked dataset update could in principle be extended to dynamic scenes, where locality is equally important.</p>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@inproceedings{khalid2024latenteditor,
+  title     = {LatentEditor: Text Driven Local Editing of 3D Scenes},
+  author    = {Khalid, Umar and Iqbal, Hasan and Karim, Nazmul and Tayyab, Muhammad and Hua, Jing and Chen, Chen},
+  booktitle = {Computer Vision -- ECCV 2024},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {364--380},
+  publisher = {Springer Nature Switzerland},
+  year      = {2024},
+  isbn      = {9783031730399},
+  doi       = {10.1007/978-3-031-73039-9_21}
+}</pre>
+</section>
+<p class="small"><a href="../papers/latenteditor.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

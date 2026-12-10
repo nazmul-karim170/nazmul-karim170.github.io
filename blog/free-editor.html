@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free-Editor: Zero-Shot Text-Driven 3D Scene Editing | Nazmul Karim</title>
+<meta name="description" content="Free-Editor edits a whole NeRF scene from a single text-edited view: a generalizable NeRF with an Edit Transformer propagates the edit to novel views without per-scene retraining, cutting edit time to minutes.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; ECCV 2024</div>
+<h1>Free-Editor: Zero-Shot Text-Driven 3D Scene Editing</h1>
+<p class="byline"><span class="me">Nazmul Karim*</span>, Hasan Iqbal*, Umar Khalid*, Chen Chen, Jing Hua</p>
+<p class="small muted">* equal contribution</p>
+<p class="muted small"><span class="badge">ECCV</span>Computer Vision – ECCV 2024: 18th European Conference, Milan, Italy, September 29–October 4, 2024, Proceedings, Part LXXX, Lecture Notes in Computer Science, pp. 436–453, Springer</p>
+<div class="pub-links"><a href="https://doi.org/10.1007/978-3-031-72989-8_25">paper</a>
+<a href="https://arxiv.org/abs/2312.13663">arXiv</a>
+<a href="https://github.com/nazmul-karim170/Free-Editor">code</a>
+<a href="https://free-editor.github.io/">project</a>
+<a href="../blog/free-editor.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> Free-Editor edits a whole NeRF scene from a single text-edited view: a generalizable NeRF with an Edit Transformer propagates the edit to novel views without per-scene retraining, cutting edit time to minutes.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Text-driven editing of 2D images has become routine: give InstructPix2Pix (IP2P) a photo and an instruction such as "make it a Van Gogh painting" and it returns a plausible edit in seconds. Doing the same for a 3D scene stored as a neural radiance field (NeRF) is much harder. A NeRF is fit to dozens of posed photographs, and an edit is only usable if every rendered viewpoint agrees on it.</p>
+<p>The common recipe, used by InstructNeRF2NeRF (IN2N), edits the training photographs with a 2D diffusion model and re-optimizes the NeRF on them, repeating until the scene settles. This has two costs. First, the NeRF has to be retrained for every scene and for every edit, which takes on the order of an hour per edit for IN2N in our measurements (Table 6). Second, a 2D editor applied independently to many views of the same scene does not produce the same edit in each one. The same prompt can give a different colour palette or brush style per view (Fig. 1). IN2N copes with this multi-view style inconsistency by iterating: it keeps re-editing renders of the current NeRF so that the views slowly agree. If retraining is ruled out, that feedback loop disappears and the inconsistency goes straight into the result.</p>
+<p>We asked whether a 3D scene can be edited <em>without</em> any test-time retraining, and without needing many consistently edited views.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>A NeRF maps a 3D position and viewing direction to a colour and a density, and renders a pixel by integrating those values along the camera ray. Classic NeRFs are optimized per scene. <em>Generalizable</em> NeRFs such as PixelNeRF, IBRNet, MVSNeRF, NeuRay and GeoNeRF remove that per-scene step: given a few posed source images, they extract image features, project sample points along each target ray into the source views, aggregate the corresponding features (for example with an epipolar transformer), and turn them into colour with a ray transformer. Because they are trained across many scenes, they render a new scene in a single forward pass.</p>
+<p>A generalizable NeRF looks like the right tool for zero-shot editing, but it has no notion of an edit: it faithfully reproduces whatever is in its source views. If the source views are unedited, the render is unedited; if they are edited independently, the render inherits their inconsistency. We confirmed this directly: off-the-shelf generalizable NeRFs lose a lot of quality on an edited version of LLFF (Table 3).</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>Free-Editor edits exactly one view. From the scene's posed images we pick a <em>starting view</em>, edit it once with IP2P, and treat the remaining photographs as <em>unedited</em> source views that carry the geometry. A modified generalizable NeRF then renders any target pose by combining geometry from the source views with the style of the edited starting view. Because only one image is edited, there is nothing for the edit to disagree with, and because the network is feed-forward, nothing is retrained at test time.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 880 250" role="img" aria-labelledby="free-editor-dt free-editor-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="free-editor-dt">Free-Editor pipeline</title>
+    <desc id="free-editor-dd">One edited starting view and several unedited source views are encoded by a CNN, fused by the Edit Transformer, aggregated along epipolar lines and turned into colour by a ray transformer to render an edited target view.</desc>
+    <defs><marker id="free-editor-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <text class="small" x="85" y="22" text-anchor="middle">edited once with IP2P</text>
+    <rect class="box" x="10" y="30" width="150" height="44" rx="6"/>
+    <text class="label" x="85" y="57" text-anchor="middle">Edited start view</text>
+    <rect class="box" x="10" y="140" width="150" height="44" rx="6"/>
+    <text class="label" x="85" y="167" text-anchor="middle">M source views</text>
+    <text class="small" x="85" y="132" text-anchor="middle">unedited, posed</text>
+    <rect class="box" x="195" y="85" width="110" height="44" rx="6"/>
+    <text class="label" x="250" y="112" text-anchor="middle">CNN encoder</text>
+    <rect class="box acc" x="340" y="75" width="140" height="64" rx="6"/>
+    <text class="label" x="410" y="103" text-anchor="middle">Edit Transformer</text>
+    <text class="small" x="410" y="122" text-anchor="middle">self + cross attn</text>
+    <rect class="box" x="515" y="75" width="130" height="64" rx="6"/>
+    <text class="label" x="580" y="103" text-anchor="middle">Epipolar</text>
+    <text class="label" x="580" y="121" text-anchor="middle">transformer</text>
+    <rect class="box" x="680" y="75" width="180" height="64" rx="6"/>
+    <text class="label" x="770" y="103" text-anchor="middle">Ray transformer</text>
+    <text class="small" x="770" y="122" text-anchor="middle">+ MLP to RGB</text>
+    <rect class="box" x="680" y="180" width="180" height="44" rx="6"/>
+    <text class="label" x="770" y="207" text-anchor="middle">Edited target view</text>
+    <line class="edge" x1="160" y1="52" x2="195" y2="98" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="160" y1="162" x2="195" y2="116" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="305" y1="107" x2="340" y2="107" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="480" y1="107" x2="515" y2="107" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="645" y1="107" x2="680" y2="107" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="770" y1="139" x2="770" y2="180" marker-end="url(#free-editor-arr)"/>
+    <text class="small" x="195" y="212">Training: L_mse + L_con (multi-view consistency) + L_self + L_en</text>
+    <text class="small" x="195" y="232">Test: edit one view, render any pose, no retraining</text>
+  </svg>
+  <figcaption>Free-Editor renders an edited target view from one edited starting view and M unedited source views. The Edit Transformer (highlighted) injects the edit into the source-view features before standard epipolar and ray aggregation.</figcaption>
+</figure>
+
+<p><strong>Edit Transformer.</strong> The source-view features from the CNN encoder know the scene's geometry but not the edit. The Edit Transformer fixes this with two kinds of attention over tokenized feature maps. Self-attention within the edited starting view captures what the edit did across the whole image. Cross-attention then uses source-view tokens as queries and starting-view tokens as keys and values, so each source feature map pulls in the edit information that corresponds to it. The resulting "style-informed" source features go through an otherwise standard pipeline: each sample point on a target ray is projected into the source views, an epipolar transformer aggregates the features, and a ray transformer with an MLP produces the pixel colour.</p>
+<p><strong>Training objectives.</strong> Besides the usual photometric loss against an edited ground-truth target view, we use three extra terms. A <em>multi-view consistency loss</em> applies a distance-weighted Jensen-Shannon divergence between the features of nearby points on neighbouring rays, which encourages edits to change smoothly across space. A <em>self-view robust loss</em> renders the same target from two different sets of source views and penalizes disagreement, so the result does not depend on which views happened to be chosen. An entropy loss regularizes the ray weights.</p>
+<p><strong>Training data.</strong> Training needs pairs of an edited starting view and a matching edited target view. We caption the starting view with BLIP, produce target captions with a GPT model or simple templates (for example "<em>X</em> painting of ..." with a list of artists), edit the starting view with IP2P, and for the target view keep the IP2P sample with the highest CLIP consistency to the edited starting view. Each scene uses six target captions, because the goal is to learn how to transfer an edit, not to memorize edit types; the number of source views M is sampled from 8 to 12 during training (Sec. 3). At test time the scenes and prompts are unseen, M = 12, and a scene is edited by rendering a set of target views (for example 70 to 80), each rendered once.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We train on Google Scanned Objects, NerfStudio, Spaces, IBRNet-collect and RealEstate10K, and evaluate on IN2N scenes, NeRF-Synthetic, LLFF and four scenes of our own. Baselines are IN2N, NeRF-Art, CLIP-NeRF and DreamEditor, all of which retrain per scene.</p>
+<p><strong>Edit quality.</strong> On LLFF, Free-Editor has the highest Edit PSNR (22.47 versus 22.34 for DreamEditor and 22.26 for IN2N), meaning it preserves more of the original scene. IN2N is better on the CLIP-based text-direction score (0.2804 versus 0.2601) and on directional consistency (0.9882 versus 0.9781) (Table 2). We read this as the price of being zero-shot: IN2N spends an hour of per-scene optimization pulling the scene towards the prompt, while we edit once.</p>
+<div class="table-scroll"><table class="results">
+<caption>3D scene editing on LLFF (higher is better). CTDS: CLIP text-image directional similarity; CDC: CLIP directional consistency. Source: Table 2 of the paper (arXiv v2).</caption>
+<thead><tr><th>Metric</th><th>C-NeRF</th><th>NeRF-Art</th><th>IN2N</th><th>DreamEditor</th><th>Ours</th></tr></thead>
+<tbody>
+<tr><td>Edit PSNR</td><td>22.15</td><td>20.89</td><td>22.26</td><td>22.34</td><td><strong>22.47</strong></td></tr>
+<tr><td>CTDS</td><td>0.2375</td><td>0.2503</td><td><strong>0.2804</strong></td><td>0.2788</td><td>0.2601</td></tr>
+<tr><td>CDC</td><td>0.9672</td><td>0.9751</td><td><strong>0.9882</strong></td><td>0.9850</td><td>0.9781</td></tr>
+</tbody>
+</table></div>
+<p><strong>Editing time.</strong> The main practical gain is speed. Averaged over 10 edits on two of our scenes, Free-Editor takes 3.2 minutes per edit, against 62.1 minutes for IN2N and 70.5 minutes for DreamEditor, at a PSNR of 23.06 versus 22.98 and 23.18 (Table 6). Because one trained model serves every scene and edit, storage is constant rather than growing with the number of edited scenes.</p>
+<div class="table-scroll"><table class="results">
+<caption>Runtime comparison, averaged over 2 of our scenes and 10 edits (time-complexity column, O(n) for every method, omitted). Source: Table 6 of the paper (arXiv v2).</caption>
+<thead><tr><th>Method</th><th>PSNR (dB)</th><th>Edit-time (mins.)</th><th>Space complexity</th></tr></thead>
+<tbody>
+<tr><td>Clip-NeRF</td><td>21.15</td><td>1034.2</td><td>O(n)</td></tr>
+<tr><td>NeRF-Art</td><td>21.64</td><td>780.6</td><td>O(n)</td></tr>
+<tr><td>Instruct-N2N</td><td>22.98</td><td>62.1</td><td>O(n)</td></tr>
+<tr><td>DreamEditor</td><td><strong>23.18</strong></td><td>70.5</td><td>O(n)</td></tr>
+<tr><td>Ours</td><td>23.06</td><td><strong>3.2</strong></td><td><strong>O(1)</strong></td></tr>
+</tbody>
+</table></div>
+<p><strong>Why not just use a generalizable NeRF?</strong> On regular LLFF, existing generalizable NeRFs are slightly better than ours at plain novel-view synthesis (GeoNeRF 25.44 versus our 24.61 PSNR). On the edited LLFF-E set they drop sharply, to between 11.03 and 19.05, while Free-Editor reaches 22.47 (Table 3). Editing ability does not come for free from generalization; it needs the architectural changes above.</p>
+<div class="table-scroll"><table class="results">
+<caption>PSNR of generalizable NeRFs on LLFF and on an edited LLFF (LLFF-E). Source: Table 3 of the paper (arXiv v2).</caption>
+<thead><tr><th>Method</th><th>LLFF</th><th>LLFF-E</th></tr></thead>
+<tbody>
+<tr><td>PixelNeRF</td><td>18.66</td><td>11.03</td></tr>
+<tr><td>MVSNeRF</td><td>21.18</td><td>16.74</td></tr>
+<tr><td>IBRNet</td><td>25.17</td><td>19.05</td></tr>
+<tr><td>Neuray</td><td>25.35</td><td>18.31</td></tr>
+<tr><td>GeoNeRF</td><td><strong>25.44</strong></td><td>18.98</td></tr>
+<tr><td>Free-Editor (Ours)</td><td>24.61</td><td><strong>22.47</strong></td></tr>
+</tbody>
+</table></div>
+<p><strong>Ablations.</strong> Removing the self-view robust loss hurts most: on our first test scene PSNR falls from 22.76 to 19.63, versus 20.98 without the consistency loss (Table 5), and the same ordering holds for all six scenes. More source views help until about M = 12: Edit PSNR goes from 20.94 at M = 3 to 22.47 at M = 12 and only 22.52 at M = 18 (Table 4). In a user study with 1000 responses on 3D coherence, preservation of the original scene and text alignment, our results and IN2N's were the preferred ones (Fig. 7).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Still bound to the 2D editor.</strong> Edits come from IP2P, so its failures carry over; fine details, such as the nose in a Modigliani-style edit, can be lost. Inconsistency between the edited starting view and the edited ground-truth target view during training is also possible, although it is far less likely than when all training images are edited. We use a CLIP consistency score to filter these pairs.</li>
+<li><strong>Mostly style and appearance edits.</strong> The method focuses on style transfer and appearance changes. Object insertion and removal, which change geometry, are not addressed.</li>
+<li><strong>Not the strongest on text alignment.</strong> Per-scene methods such as IN2N score higher on CLIP text-direction and directional consistency metrics (Table 2).</li>
+<li><strong>Large scenes.</strong> For complex, large scenes the model may need fine-tuning (though not full training) to reach the desired quality.</li>
+<li><strong>Scope of evaluation.</strong> The runtime comparison averages two of our own scenes and the loss ablation uses six cases; the experiments use NeRF-style representations only, not newer explicit representations such as Gaussian splatting.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>The natural next step is edits that change geometry, such as adding or removing objects, which would need the single edited view to carry depth or occupancy information as well as appearance. A second direction is to let the starting-view edit come from stronger, more instruction-faithful 2D editors, since the framework does not depend on IP2P specifically. Finally, the same single-view transfer idea could be tried on feed-forward Gaussian-splatting or other generalizable 3D backbones, and on large scenes where light fine-tuning is currently needed.</p>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@inproceedings{karim2024freeeditor,
+  title     = {Free-Editor: Zero-Shot Text-Driven 3D Scene Editing},
+  author    = {Karim, Nazmul and Iqbal, Hasan and Khalid, Umar and Chen, Chen and Hua, Jing},
+  booktitle = {Computer Vision -- ECCV 2024},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {436--453},
+  publisher = {Springer Nature Switzerland},
+  year      = {2024},
+  isbn      = {9783031729898},
+  doi       = {10.1007/978-3-031-72989-8_25}
+}</pre>
+</section>
+<p class="small"><a href="../papers/free-editor.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

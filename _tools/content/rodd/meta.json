@@ -1,0 +1,29 @@
+{
+  "slug": "rodd",
+  "title": "RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection",
+  "authors": [
+    "Umar Khalid",
+    "Ashkan Esmaeili",
+    "Nazmul Karim",
+    "Nazanin Rahnavard"
+  ],
+  "equal_contribution": [],
+  "venue_short": "CVPR 2022 Workshops",
+  "venue_full": "Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops, 2022 (The Art of Robustness Workshop), pp. 164-171",
+  "year": 2022,
+  "doi": "10.1109/CVPRW56347.2022.00028",
+  "paper_url": "https://openaccess.thecvf.com/content/CVPR2022W/ArtOfRobust/html/Khalid_RODD_A_Self-Supervised_Approach_for_Robust_Out-of-Distribution_Detection_CVPRW_2022_paper.html",
+  "arxiv": "2204.02553",
+  "code_url": "https://github.com/umarkhalidAI/RODD",
+  "project_url": "",
+  "tldr": "RODD detects out-of-distribution inputs without seeing any OOD data. Adversarial contrastive pre-training and fixed orthogonal class directions make each class nearly one-dimensional, and a test sample is scored by its angle to the nearest class singular vector.",
+  "abstract": "Recent studies have started to address the concern of detecting and rejecting the out-of-distribution (OOD) samples as a major challenge in the safe deployment of deep learning (DL) models. It is desired that the DL model should only be confident about the in-distribution (ID) data which re-inforces the driving principle of the OOD detection. In this paper, we propose a simple yet effective generalized OOD detection method that is independent of out-of-distribution datasets. Our approach relies on self-supervised feature learning of the training samples, where the embeddings lie on a compact low-dimensional space. Motivated by the recent studies that show self-supervised adversarial contrastive learning helps robustify the model, we empirically show that a pre-trained model with self-supervised contrastive learning yields a better model for uni-dimensional feature learning in the latent space. The method proposed in this work referred to as RODD, out-performs SOTA detection performance on an extensive suite of benchmark datasets on OOD detection tasks. On the CIFAR-100 benchmarks, RODD achieves a 26.97 % lower false-positive rate (FPR@95) compared to the current SOTA method.",
+  "bibtex": "@InProceedings{Khalid_2022_CVPR,\n    author    = {Khalid, Umar and Esmaeili, Ashkan and Karim, Nazmul and Rahnavard, Nazanin},\n    title     = {RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops},\n    month     = {June},\n    year      = {2022},\n    pages     = {164-171}\n}",
+  "source_read": "arXiv:2204.02553v3 LaTeX source (main.tex), with v1 and v2 sources diffed (all RODD and baseline table rows identical across versions); CVF open-access PDF text (abstract, method, results text identical; its table pages could not be text-extracted); CVF landing page (authors, abstract, BibTeX); Crossref metadata (DOI); GitHub API (umarkhalidAI/RODD is the original, nazmul-karim170/RODD is a fork)",
+  "todos": [
+    "Table values were taken from the arXiv v3 LaTeX source. The CVF PDF's table pages could not be text-extracted, so the published tables were not compared number by number; the RODD rows are identical across arXiv v1 to v3 and the CVF text cites the same numbers (26.97%, 21.66%).",
+    "Page numbers differ: CVF BibTeX gives 164-171, Crossref/IEEE metadata gives 163-170. CVF value used.",
+    "The paper's footnote links https://github.com/UmarKhalidcs/RODD, which 301-redirects to https://github.com/umarkhalidAI/RODD (HTTP 200, not a fork). nazmul-karim170/RODD is a fork and is not used.",
+    "In Table 2 (CIFAR-100) the paper bolds RODD in iSUN, LSUN-resize and Places, but Mahalanobis (iSUN, LSUN-resize) and Energy (Places) list lower FPR95. The post points this out instead of repeating the bolding claim. Energy's Places/Textures values are identical in Tables 1 and 2, which may be a copy error in the paper."
+  ]
+}

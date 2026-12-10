@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSF-4D: A Progressive Sampling Framework for View-Consistent 4D Editing | Nazmul Karim</title>
+<meta name="description" content="PSF-4D edits dynamic 4D scenes with a text-to-video diffusion model by correlating the initial noise across time and across camera views, then iteratively blending new edits with renders of the current 4D model.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; Computers &amp; Graphics, 2026</div>
+<h1>PSF-4D: A Progressive Sampling Framework for View-Consistent 4D Editing</h1>
+<p class="byline">Hasan Iqbal*, <span class="me">Nazmul Karim*</span>, Azib Farooq, Umar Khalid, Chen Chen, Zichun Zhong, Jing Hua</p>
+<p class="small muted">* equal contribution</p>
+<p class="muted small"><span class="badge">C&amp;G</span>Computers &amp; Graphics, vol. 138, article 104645, Elsevier, 2026</p>
+<div class="pub-links"><a href="https://doi.org/10.1016/j.cag.2026.104645">paper</a>
+<a href="https://arxiv.org/abs/2503.11044">arXiv</a>
+<a href="https://github.com/nazmul-karim170/SPF-4D">code</a>
+<a href="../blog/psf-4d.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> PSF-4D edits dynamic 4D scenes with a text-to-video diffusion model by correlating the initial noise across time and across camera views, then iteratively blending new edits with renders of the current 4D model.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Dynamic ("4D") scene representations such as K-Planes, HexPlane and 4D Gaussian splatting can now reconstruct moving scenes from one or several cameras with high fidelity. Editing them with a text instruction, for example "turn him into a bronze statue" or "remove the dog", is much less mature. An edit must agree across camera views, like a 3D edit, and it must also stay stable over time, without flicker from frame to frame.</p>
+<p>Existing 4D editors reach consistency by adding external components. Instruct-4D-to-4D uses a pre-trained optical-flow model and anchor-aware attention; Control4D adds a GAN-based refinement stage. Each brings its own failure modes: GAN training is unstable, optical flow can break on complex or unseen motion, and anchor-based attention depends on which anchor frames are chosen. We wanted to know how far one can get by controlling the diffusion model's own sampling process, without auxiliary networks.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>Following Instruct-4D-to-4D, we treat a 4D scene as a pseudo-3D scene in which each "view" is a video rather than an image. Editing then means editing K videos, one per camera, and training a 4D Gaussian splatting model on the results. For the video editor we start from a Stable Diffusion 2.1 image-editing model and inflate its 2D convolutions to 3D following Tune-A-Video, giving a text-to-video (T2V) model.</p>
+<p>Diffusion editing adds Gaussian noise to the encoded latent and then denoises it with DDIM under the text condition. Normally that noise is drawn i.i.d. for every frame and every view. This is the root of much of the inconsistency: two frames or two views that should look alike start from unrelated noise, and the denoiser has no reason to resolve them the same way. Earlier work on images and video has shown that structured noise and multi-view geometry cues can improve diffusion results; PSF-4D applies that observation to 4D editing.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>PSF-4D shapes the initial noise so that it already carries the correlations we want in the output: correlated over time within a view, and partly shared across views. It then repeatedly re-edits renders of the current 4D model and blends each new edit with the previous, geometrically consistent render.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 800 255" role="img" aria-labelledby="psf-4d-dt psf-4d-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="psf-4d-dt">PSF-4D editing loop</title>
+    <desc id="psf-4d-dd">Views rendered from a 4D Gaussian scene are encoded, noised with progressive noise from an autoregressive temporal model and a cross-view noise model, edited by a camera-aware text-to-video model, blended with the previous render by view-consistent refinement, decoded and used to refit the 4D scene, repeated for several rounds.</desc>
+    <defs><marker id="psf-4d-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="10" y="30" width="150" height="44" rx="6"/>
+    <text class="label" x="85" y="57" text-anchor="middle">Render 4DGS</text>
+    <rect class="box" x="180" y="30" width="120" height="44" rx="6"/>
+    <text class="label" x="240" y="57" text-anchor="middle">VAE encoder</text>
+    <rect class="box acc" x="330" y="20" width="190" height="64" rx="6"/>
+    <text class="label" x="425" y="48" text-anchor="middle">Progressive noise</text>
+    <text class="small" x="425" y="68" text-anchor="middle">ANM (time) + CNM (views)</text>
+    <rect class="box" x="550" y="20" width="200" height="64" rx="6"/>
+    <text class="label" x="650" y="48" text-anchor="middle">T2V editor</text>
+    <text class="small" x="650" y="68" text-anchor="middle">SD 2.1 + TAV, camera embed</text>
+    <rect class="box acc" x="550" y="150" width="200" height="64" rx="6"/>
+    <text class="label" x="650" y="178" text-anchor="middle">View-consistent refine</text>
+    <text class="small" x="650" y="198" text-anchor="middle">ω·new + (1−ω)·previous</text>
+    <rect class="box" x="330" y="160" width="190" height="44" rx="6"/>
+    <text class="label" x="425" y="187" text-anchor="middle">VAE decoder</text>
+    <rect class="box" x="10" y="160" width="150" height="44" rx="6"/>
+    <text class="label" x="85" y="187" text-anchor="middle">Fit edited 4DGS</text>
+    <line class="edge" x1="160" y1="52" x2="180" y2="52" marker-end="url(#psf-4d-arr)"/>
+    <line class="edge" x1="300" y1="52" x2="330" y2="52" marker-end="url(#psf-4d-arr)"/>
+    <line class="edge" x1="520" y1="52" x2="550" y2="52" marker-end="url(#psf-4d-arr)"/>
+    <line class="edge" x1="650" y1="84" x2="650" y2="150" marker-end="url(#psf-4d-arr)"/>
+    <line class="edge" x1="550" y1="182" x2="520" y2="182" marker-end="url(#psf-4d-arr)"/>
+    <line class="edge" x1="330" y1="182" x2="160" y2="182" marker-end="url(#psf-4d-arr)"/>
+    <line class="edge dashed" x1="85" y1="160" x2="85" y2="74" marker-end="url(#psf-4d-arr)"/>
+    <text class="small" x="95" y="122">next round (L rounds)</text>
+    <text class="small" x="10" y="245">Refinement blending applies from round l ≥ 1; round 0 builds the initial edited 4D model.</text>
+  </svg>
+  <figcaption>PSF-4D edits rendered views of a 4D Gaussian scene with a text-to-video model. Its two main additions (highlighted) are structured noise initialization and view-consistent refinement inside the iterative edit-and-refit loop.</figcaption>
+</figure>
+
+<p><strong>Autoregressive noise model (ANM).</strong> Each view's video is split into n windows of w frames. Instead of independent noise per window, the noise for window i is γ times the noise of window i−1 plus independent Gaussian noise scaled by √(1−γ²), an AR(1) process with γ between 0 and 1. The marginal noise is still standard Gaussian, but neighbouring windows are correlated, so the noised video looks more like a realistically corrupted video and the denoiser is less likely to produce flicker.</p>
+<p><strong>Cross-view noise model (CNM).</strong> For each window, the noise of view k is the sum of a component shared by all views, drawn with variance λ, and a view-specific component, √(1−λ) times that view's autoregressive noise. The shared part gives all views a common starting point; the individual part leaves room for the differences a camera move should produce. λ trades off the two. The idea is that a diffusion model can learn alignment implicitly when given a suitable correlation prior, without explicit pixel correspondences.</p>
+<p><strong>View-consistent refinement (VCR).</strong> Noise control alone does not guarantee agreement across views. After the first edited 4D model is trained, each refinement round renders the current model, re-noises and denoises those latents with the T2V model, and blends the new latent with the rendered one: ω times the new latent plus (1−ω) times the rendered latent. The rendered latent comes from a single 4D model and is therefore multi-view consistent; the new latent carries more detail. We start with a high ω to favour fidelity and lower it over the rounds to favour consistency, for L rounds in total.</p>
+<p><strong>View-aware positional encoding.</strong> Because the T2V model is fine-tuned on multi-view videos of the scene (about 3000 iterations per scene), it needs to know which camera a video comes from. Camera extrinsics are passed through a two-layer MLP and added to the timestep embedding, as in MVDream.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluate on monocular scenes from DyCheck and HyperNeRF and on multi-camera scenes from DyNeRF/N3DV, covering style transfer, multi-attribute edits, local edits (with SAM for masks) and object removal. Baselines are Instruct-4D-to-4D (I4D-to-4D) and IN2N adapted to 4D by iteratively editing frames, here paired with HexPlane. Metrics are FVD and FID between edited dataset and renders, CLIP similarity to the prompt, PSNR and SSIM.</p>
+<p>Over 100 dynamic-scene edits, PSF-4D improves all five metrics: FVD 215.3 versus 294.1 for I4D-to-4D, FID 25.39 versus 37.58, CLIP similarity 0.3292 versus 0.3045, PSNR 21.85 versus 19.74 and SSIM 0.728 versus 0.697 (Table 1).</p>
+<div class="table-scroll"><table class="results">
+<caption>Quantitative comparison over 100 dynamic scene edits (FVD, FID: lower is better; others: higher is better). Source: Table 1 of the paper (arXiv v3; the journal version was not checked).</caption>
+<thead><tr><th>Method</th><th>FVD</th><th>FID</th><th>CLIP-S</th><th>PSNR</th><th>SSIM</th></tr></thead>
+<tbody>
+<tr><td>IN2N+HexPlane</td><td>382.6</td><td>68.75</td><td>0.2985</td><td>17.28</td><td>0.652</td></tr>
+<tr><td>I4D-to-4D</td><td>294.1</td><td>37.58</td><td>0.3045</td><td>19.74</td><td>0.697</td></tr>
+<tr><td><strong>PSF-4D (Ours)</strong></td><td><strong>215.3</strong></td><td><strong>25.39</strong></td><td><strong>0.3292</strong></td><td><strong>21.85</strong></td><td><strong>0.728</strong></td></tr>
+</tbody>
+</table></div>
+<p><strong>Ablation.</strong> On DyNeRF with 8 prompts, removing any component hurts, and view-consistent refinement matters most: without it (a single edit, L = 0) FVD rises from 210.4 to 290.4 and FID from 22.58 to 39.84, and CLIP similarity drops from 0.3241 to 0.2941, below both baselines (Table 2). Removing CNM is the next largest loss (FVD 262.8), followed by ANM (243.7) and the view-aware encoding (229.1) (Table 2). The chosen settings are λ = 0.7 and γ = 0.65, with ω decreasing from 0.9 to 0.6 over the refinement rounds (Sec. 4, ablation study).</p>
+<div class="table-scroll"><table class="results">
+<caption>Component ablation on DyNeRF with 8 prompts (LPIPS column omitted). Source: Table 2 of the paper (arXiv v3).</caption>
+<thead><tr><th>Method</th><th>FVD</th><th>FID</th><th>CLIP-S</th><th>PSNR</th><th>SSIM</th></tr></thead>
+<tbody>
+<tr><td>IN2N+HexPlane</td><td>379.2</td><td>64.27</td><td>0.2971</td><td>16.71</td><td>0.649</td></tr>
+<tr><td>I4D-to-4D</td><td>281.5</td><td>34.52</td><td>0.3068</td><td>19.92</td><td>0.706</td></tr>
+<tr><td>PSF-4D w/o VCR</td><td>290.4</td><td>39.84</td><td>0.2941</td><td>17.36</td><td>0.673</td></tr>
+<tr><td>PSF-4D w/o CNM</td><td>262.8</td><td>33.06</td><td>0.2994</td><td>19.84</td><td>0.692</td></tr>
+<tr><td>PSF-4D w/o ANM</td><td>243.7</td><td>28.17</td><td>0.3078</td><td>20.96</td><td>0.714</td></tr>
+<tr><td>PSF-4D w/o VPE</td><td>229.1</td><td>26.12</td><td>0.3104</td><td>21.15</td><td>0.718</td></tr>
+<tr><td><strong>PSF-4D</strong></td><td><strong>210.4</strong></td><td><strong>22.58</strong></td><td><strong>0.3241</strong></td><td><strong>22.17</strong></td><td><strong>0.726</strong></td></tr>
+</tbody>
+</table></div>
+<p><strong>Cost and user study.</strong> On a single RTX A6000, the whole pipeline, including fine-tuning the T2V model, takes about 4 hours per scene, and the 4D Gaussian model renders HyperNeRF scenes at 34 FPS at 960×540 (Sec. 4, experimental setup). In a user study with 100 participants rating text fidelity, content preservation and scene consistency, PSF-4D received the highest average ratings (Fig. 6).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Noise control has limits.</strong> In highly dynamic or complex scenes, conditioning through the initial noise may not capture the spatio-temporal relationships fully, and results can be suboptimal.</li>
+<li><strong>Over-smoothing.</strong> View-consistent refinement can wash out fine texture, especially with too many refinement rounds. Choosing ω and L carefully mitigates this, but they are hand-set.</li>
+<li><strong>Fixed noise hyperparameters.</strong> γ and λ are fixed per run; scenes with very different motion or view spread may need different values.</li>
+<li><strong>Per-scene cost.</strong> Each scene needs T2V fine-tuning and several edit-and-refit rounds, about 4 hours in total (Sec. 4), so this is not an interactive editor.</li>
+<li><strong>Some tasks use external tools.</strong> The core consistency mechanism uses no auxiliary networks, but local editing relies on SAM masks and prompt engineering.</li>
+<li><strong>Evaluation notes.</strong> The comparison covers two baselines. In arXiv v3 the text quotes an FID of 20.39 while Table 1 prints 25.39 (we report the table value), and the ablation table marks the full model's LPIPS (0.436) as best although it is the highest value of a lower-is-better metric. We omit LPIPS for that reason. These numbers come from arXiv v3; the journal version may differ.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>The discussion in the paper points to adaptive noise control: setting γ and λ automatically from the scene's motion and view spread rather than fixing them. Scheduling ω and the number of refinement rounds adaptively, for example by measuring cross-view agreement, could reduce over-smoothing. Because PSF-4D does not depend on a particular image editor or T2V backbone, swapping in stronger video diffusion models is a direct next step, as is reducing the per-scene fine-tuning cost. The public code repository is still being built.</p>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@article{iqbal2026psf4d,
+  title     = {{PSF-4D}: A Progressive Sampling Framework for View-Consistent {4D} Editing},
+  author    = {Iqbal, Hasan and Karim, Nazmul and Farooq, Azib and Khalid, Umar and Chen, Chen and Zhong, Zichun and Hua, Jing},
+  journal   = {Computers \&amp; Graphics},
+  volume    = {138},
+  pages     = {104645},
+  year      = {2026},
+  publisher = {Elsevier},
+  issn      = {0097-8493},
+  doi       = {10.1016/j.cag.2026.104645}
+}</pre>
+</section>
+<p class="small"><a href="../papers/psf-4d.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

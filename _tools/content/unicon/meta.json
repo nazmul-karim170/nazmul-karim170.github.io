@@ -1,0 +1,29 @@
+{
+  "slug": "unicon",
+  "title": "UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning",
+  "authors": [
+    "Nazmul Karim",
+    "Mamshad Nayeem Rizve",
+    "Nazanin Rahnavard",
+    "Ajmal Mian",
+    "Mubarak Shah"
+  ],
+  "equal_contribution": [],
+  "venue_short": "CVPR 2022",
+  "venue_full": "Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022, pp. 9676-9686",
+  "year": 2022,
+  "doi": "10.1109/CVPR52688.2022.00945",
+  "paper_url": "https://openaccess.thecvf.com/content/CVPR2022/html/Karim_UniCon_Combating_Label_Noise_Through_Uniform_Selection_and_Contrastive_Learning_CVPR_2022_paper.html",
+  "arxiv": "2203.14542",
+  "code_url": "https://github.com/nazmul-karim170/UNICON",
+  "project_url": "",
+  "tldr": "Sample-selection methods for noisy labels tend to keep mostly easy classes. UNICON selects the same fraction of low-divergence samples from every class and adds contrastive learning, which gives large gains at very high noise rates.",
+  "abstract": "Supervised deep learning methods require a large repository of annotated data; hence, label noise is inevitable. Training with such noisy data negatively impacts the generalization performance of deep neural networks. To combat label noise, recent state-of-the-art methods employ some sort of sample selection mechanism to select a possibly clean subset of data. Next, an off-the-shelf semi-supervised learning method is used for training where rejected samples are treated as unlabeled data. Our comprehensive analysis shows that current selection methods disproportionately select samples from easy (fast learnable) classes while rejecting those from relatively harder ones. This creates class imbalance in the selected clean set and in turn, deteriorates performance under high label noise. In this work, we propose UNICON, a simple yet effective sample selection method which is robust to high label noise. To address the disproportionate selection of easy and hard samples, we introduce a Jensen-Shannon divergence based uniform selection mechanism which does not require any probabilistic modeling and hyperparameter tuning. We complement our selection method with contrastive learning to further combat the memorization of noisy labels. Extensive experimentation on multiple benchmark datasets demonstrates the effectiveness of UNICON; we obtain an 11.4% improvement over the current state-of-the-art on CIFAR100 dataset with a 90% noise rate. Our code is publicly available.",
+  "bibtex": "@InProceedings{Karim_2022_CVPR_UniCon,\n    author    = {Karim, Nazmul and Rizve, Mamshad Nayeem and Rahnavard, Nazanin and Mian, Ajmal and Shah, Mubarak},\n    title     = {UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},\n    month     = {June},\n    year      = {2022},\n    pages     = {9676-9686}\n}",
+  "source_read": "arXiv:2203.14542v4 LaTeX source (Camera_ready.tex, main paper + supplementary); arXiv v4 PDF and CVF open-access PDF text (table/figure numbering and key numbers cross-checked, identical); CVF open-access landing page (authors, abstract, BibTeX); Crossref metadata (DOI)",
+  "todos": [
+    "BibTeX copied from CVF open access; only the citation key was changed from Karim_2022_CVPR to Karim_2022_CVPR_UniCon because the CVF key collides with the CNLL entry. DOI from Crossref, not from CVF.",
+    "Title capitalisation: CVF lists 'UniCon: ...', while Crossref/IEEE Xplore and the paper body use 'UNICON'. The CVF form is used for the title; the post body uses UNICON as the paper does.",
+    "The paper's abstract footnote links https://github.com/nazmul-karim170/UNICON-Noisy-Label, which now 301-redirects to https://github.com/nazmul-karim170/UNICON (verified HTTP 200)."
+  ]
+}

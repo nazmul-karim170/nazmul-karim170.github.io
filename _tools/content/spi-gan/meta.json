@@ -1,0 +1,25 @@
+{
+  "slug": "spi-gan",
+  "title": "SPI-GAN: Towards Single-Pixel Imaging through Generative Adversarial Network",
+  "authors": [
+    "Nazmul Karim",
+    "Nazanin Rahnavard"
+  ],
+  "equal_contribution": [],
+  "venue_short": "arXiv preprint",
+  "venue_full": "arXiv preprint arXiv:2107.01330",
+  "year": 2021,
+  "doi": "",
+  "paper_url": "https://arxiv.org/abs/2107.01330",
+  "arxiv": "2107.01330",
+  "code_url": "https://github.com/nazmul-karim170/SPI-GAN",
+  "project_url": "",
+  "tldr": "SPI-GAN reconstructs single-pixel camera images from few measurements. A residual generator, trained with MSE, perceptual and adversarial losses, refines a fast closed-form estimate and is fast enough for single-pixel video.",
+  "abstract": "Single-pixel imaging is a novel imaging scheme that has gained popularity due to its huge computational gain and potential for a low-cost alternative to imaging beyond the visible spectrum. The traditional reconstruction methods struggle to produce a clear recovery when one limits the number of illumination patterns from a spatial light modulator. As a remedy, several deep-learning-based solutions have been proposed which lack good generalization ability due to the architectural setup and loss functions. In this paper, we propose a generative adversarial network-based reconstruction framework for single-pixel imaging, referred to as SPI-GAN. Our method can reconstruct images with 17.92 dB PSNR and 0.487 SSIM, even if the sampling ratio drops to 5%. This facilitates much faster reconstruction making our method suitable for single-pixel video. Furthermore, our ResNet-like architecture for the generator leads to useful representation learning that allows us to reconstruct completely unseen objects. The experimental results demonstrate that SPI-GAN achieves significant performance gain, e.g. near 3dB PSNR gain, over the current state-of-the-art method.",
+  "bibtex": "@article{karim2021spigan,\n  author        = {Nazmul Karim and Nazanin Rahnavard},\n  title         = {{SPI-GAN}: Towards Single-Pixel Imaging through Generative Adversarial Network},\n  journal       = {arXiv preprint arXiv:2107.01330},\n  year          = {2021},\n  eprint        = {2107.01330},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.CV},\n  doi           = {10.48550/arXiv.2107.01330}\n}",
+  "source_read": "arXiv:2107.01330v1 LaTeX source (only version); arXiv API abstract and metadata (no journal_ref); OpenAlex and Crossref searches found no peer-reviewed venue",
+  "todos": [
+    "Venue: no published venue found (arXiv has no journal_ref; OpenAlex lists only arXiv; Crossref search found none). Semantic Scholar and DBLP were rate-limited/blocked and could not be checked",
+    "Paper-internal inconsistencies avoided in the post: prose quotes 20.32 dB/0.627 SSIM as the 20% result (Table 1/2 list them under 15%); generalization section says sampling ratio 0.25 while the figure caption says 20%; Table 7 AP row prints reconstruction time 3.54 > total 3.357 (AP row omitted from the post's table)"
+  ]
+}

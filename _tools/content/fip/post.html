@@ -1,0 +1,110 @@
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>If an attacker poisons a small fraction of a network's training set, they can plant a backdoor: the model keeps its normal accuracy, but any input stamped with a particular trigger is sent to a label the attacker chose. This matters most when training is outsourced or when pretrained models are reused. In both cases the party deploying the model cannot see how it was trained. Before such a model is deployed, the backdoor has to be removed, ideally with only a small clean dataset and a modest compute budget.</p>
+<p>Existing purification methods mostly follow one of two intuitions. <em>Pruning-based</em> defenses (FP, ANP and related methods) assume that a few neurons carry the backdoor and try to locate and prune them. <em>Trigger-approximation</em> defenses (I-BAU, AWM) reverse-engineer the trigger and then unlearn it. Both depend on adversarial search, which is expensive and becomes less reliable as models and datasets grow. Plain fine-tuning is cheap, but with limited clean data it does not remove strong attacks. FT-SAM showed that sharpness-aware fine-tuning helps, but it is a general-purpose optimizer that roughly doubles the cost of each step and has no notion of which parameters matter for clean accuracy. We wanted to know <em>why</em> smoothness-seeking fine-tuning removes backdoors, and to use that understanding to build a faster and more accurate defense.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>We measure the sharpness of a minimum with the loss Hessian H, using its largest eigenvalue λ<sub>max</sub> and its trace Tr(H). Low values of both indicate a flat, smooth region of the loss surface. The <strong>Fisher Information Matrix</strong> F is the expected outer product of the log-likelihood gradients. It is a standard, cheaper proxy for the Hessian, and its diagonal shows how sensitive the model's predictions are to each parameter.</p>
+<p>Our starting point is an observation about backdoored models. A backdoored model has to fit two distributions at once, the clean data and the poisoned data, and it ends up at a noticeably <em>sharper</em> minimum than a benign model trained on the same task. We tracked λ<sub>max</sub> during training and saw the gap open as the model began to fit both distributions. We also give a supporting argument based on Lipschitz smoothness: if the loss gradients for clean and poisoned samples are L<sub>c</sub>- and L<sub>b</sub>-Lipschitz, the overall loss is L<sub>b</sub>-smooth with L<sub>c</sub> &lt; L<sub>b</sub>. On CIFAR-10, the backdoored models we start from have λ<sub>max</sub> values in the hundreds, for example 573.8 for BadNets (Table 6). This suggests a simple recipe for purification: re-optimize the model towards a smoother minimum using clean data.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>Fisher Information guided Purification (FIP) turns that recipe into a fine-tuning objective with two regularizers on top of the usual cross-entropy loss on the clean validation set.</p>
+<p><strong>Backdoor suppressor.</strong> Penalizing λ<sub>max</sub> directly would mean computing the Hessian at every step, which is far too expensive. Since λ<sub>max</sub> ≤ Tr(H), and Tr(H) can be approximated by Tr(F), we penalize η<sub>F</sub>·Tr(F) instead. Tr(F) needs only first-order gradients, and minimizing it pushes the model towards a flatter minimum where, as our analysis predicts, the backdoor stops working.</p>
+<p><strong>Clean accuracy retainer.</strong> Moving to a flatter minimum can also erase useful clean knowledge. We therefore add L<sub>r</sub> = Σ<sub>i</sub> diag(F̄)<sub>i</sub>·(θ<sub>i</sub> − θ̄<sub>i</sub>)². Here θ̄ are the original backdoored weights, and F̄ is the Fisher matrix computed once on θ̄ using <em>clean</em> data. Parameters that matter for the clean distribution (large diag(F̄)<sub>i</sub>) are anchored to their original values, and parameters that are unimportant for clean data are free to move. The full objective is CE + η<sub>F</sub>·Tr(F) + (η<sub>r</sub>/2)·L<sub>r</sub>.</p>
+<p><strong>Fast FIP (f-FIP).</strong> To shorten purification, we take an SVD of each weight matrix, θ<sub>i</sub> = U<sub>i</sub>Σ<sub>i</sub>V<sub>i</sub><sup>T</sup>, freeze the singular vectors, and learn only a shift δ of the singular values, with Σ̂<sub>i</sub> = diag(ReLU(σ<sub>i</sub> + δ<sub>i</sub>)). For a 5×5 convolution with 128 input and 256 output channels, this leaves 256 tunable values instead of 819,200. Unless stated otherwise, the results below use f-FIP.</p>
+<figure class="diagram">
+  <svg viewBox="0 0 780 230" role="img" aria-labelledby="fip-dt fip-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="fip-dt">FIP and Fast FIP purification pipeline</title>
+    <desc id="fip-dd">The backdoored weights are decomposed by SVD, only a shift of the singular values is trained on clean data under cross-entropy plus a Fisher-trace smoothness term and a Fisher-weighted anchor to the original weights, giving the purified model.</desc>
+    <defs><marker id="fip-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="20" y="30" width="150" height="56" rx="6"/>
+    <text class="label" x="95" y="54" text-anchor="middle">Backdoored θ̄</text>
+    <text class="small" x="95" y="73" text-anchor="middle">pretrained, untrusted</text>
+    <rect class="box" x="210" y="30" width="150" height="56" rx="6"/>
+    <text class="label" x="285" y="54" text-anchor="middle">SVD per layer</text>
+    <text class="small" x="285" y="73" text-anchor="middle">θᵢ = UᵢΣᵢVᵢᵀ, U,V frozen</text>
+    <rect class="box acc" x="400" y="30" width="150" height="56" rx="6"/>
+    <text class="label" x="475" y="54" text-anchor="middle">Spectral shift δ</text>
+    <text class="small" x="475" y="73" text-anchor="middle">Σ̂ = ReLU(σ + δ)</text>
+    <rect class="box" x="590" y="30" width="170" height="56" rx="6"/>
+    <text class="label" x="675" y="54" text-anchor="middle">Purified model</text>
+    <text class="small" x="675" y="73" text-anchor="middle">θ̂ᵢ = UᵢΣ̂ᵢVᵢᵀ</text>
+    <rect class="box" x="20" y="150" width="150" height="60" rx="6"/>
+    <text class="label" x="95" y="176" text-anchor="middle">Clean val. set</text>
+    <text class="small" x="95" y="195" text-anchor="middle">small, labelled</text>
+    <rect class="box acc" x="210" y="150" width="340" height="60" rx="6"/>
+    <text class="label" x="380" y="176" text-anchor="middle">CE + η_F·Tr(F) + (η_r/2)·L_r</text>
+    <text class="small" x="380" y="196" text-anchor="middle">Tr(F): flatter minimum · L_r = Σ diag(F̄)ᵢ(θᵢ − θ̄ᵢ)²</text>
+    <line class="edge" x1="170" y1="58" x2="208" y2="58" marker-end="url(#fip-arr)"/>
+    <line class="edge" x1="360" y1="58" x2="398" y2="58" marker-end="url(#fip-arr)"/>
+    <line class="edge" x1="550" y1="58" x2="588" y2="58" marker-end="url(#fip-arr)"/>
+    <line class="edge" x1="170" y1="180" x2="208" y2="180" marker-end="url(#fip-arr)"/>
+    <path class="edge dashed" d="M140,86 L140,118 L260,118 L260,148" marker-end="url(#fip-arr)"/>
+    <text class="small" x="200" y="110" text-anchor="middle">θ̄, F̄ fixed</text>
+    <path class="edge dashed" d="M475,150 L475,88" marker-end="url(#fip-arr)"/>
+    <text class="small" x="540" y="124" text-anchor="middle">update δ only</text>
+  </svg>
+  <figcaption>Fast FIP trains only a shift of each layer's singular values. The objective adds a Fisher-trace term that steers the model to a flatter minimum (suppressing the backdoor) and a Fisher-weighted anchor to the original weights (retaining clean accuracy).</figcaption>
+</figure>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluate against 14 attacks: BadNets, Blend, TrojanNet (two label mappings), SIG, Dynamic (two mappings), CLB, CBA, FBA, WaNet, ISSBA, LIRA and BPPA. The benchmarks are CIFAR-10, GTSRB, Tiny-ImageNet and ImageNet classification, multi-label detection on VOC07, VOC12 and MS-COCO, action recognition on UCF-101 and HMDB-51, ModelNet point clouds, and WMT2014 En-De translation. All numbers below come from the arXiv version of the paper.</p>
+<table class="results">
+<caption>Average drop in ASR and ACC relative to no defense (higher ASR drop and lower ACC drop are better). Source: Table 1 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>CIFAR-10 ASR drop</th><th>CIFAR-10 ACC drop</th><th>ImageNet ASR drop</th><th>ImageNet ACC drop</th></tr></thead>
+<tbody>
+<tr><td>ANP</td><td>90.34</td><td>4.57</td><td>88.38</td><td>5.11</td></tr>
+<tr><td>I-BAU</td><td>90.75</td><td>4.96</td><td>90.54</td><td>5.95</td></tr>
+<tr><td>AWM</td><td>90.31</td><td>4.42</td><td>90.21</td><td>4.77</td></tr>
+<tr><td>FT-SAM</td><td>94.29</td><td>4.53</td><td>94.80</td><td>4.24</td></tr>
+<tr><td>RNP</td><td>92.06</td><td>2.95</td><td>89.37</td><td>3.66</td></tr>
+<tr><td>FIP (ours)</td><td><strong>95.86</strong></td><td><strong>2.28</strong></td><td><strong>95.44</strong></td><td><strong>2.40</strong></td></tr>
+</tbody>
+</table>
+<p><strong>Image classification.</strong> Averaged over attacks, FIP lowers ASR by 95.86 points on CIFAR-10 while giving up 2.28 points of clean accuracy, and by 95.44 points on ImageNet with a 2.40-point accuracy cost (Table 1). On GTSRB the averages are 97.51 and 1.47. On Tiny-ImageNet they are 96.10 and 3.08 (Table 1). The adversarial-search baselines lose effectiveness at ImageNet scale, which fits our view that locating "bad" neurons becomes unreliable in large models. FIP does not win every cell. FT-SAM, for example, has lower residual ASR on ISSBA for CIFAR-10 and GTSRB, and AWM does on ImageNet BadNets (Table 1).</p>
+<p><strong>Other tasks.</strong> On the multi-label clean-image attack, FIP brings VOC07 ASR from 86.4 to 16.1 while mAP goes from 92.5 to 89.4, the highest post-defense mAP in the comparison (Table 2). On MS-COCO, FT-SAM reaches a lower ASR (14.3 against 15.0), but FIP keeps a higher mAP (85.2 against 83.8) (Table 2). For video action recognition on UCF-101, FIP reaches 12.1 ASR and 72.4 ACC (Table 3).</p>
+<table class="results">
+<caption>Ablation on CIFAR-10. FIP (θ) tunes all weights. The FIP (δ) variants tune only singular-value shifts. Runtime is averaged over all 14 attacks. Bold follows the paper. Source: Table 7 of the paper (arXiv v1).</caption>
+<thead><tr><th>Variant</th><th>Blend ASR</th><th>Blend ACC</th><th>LIRA ASR</th><th>LIRA ACC</th><th>Runtime (s)</th></tr></thead>
+<tbody>
+<tr><td>No defense</td><td>100</td><td>94.11</td><td>99.25</td><td>92.15</td><td>-</td></tr>
+<tr><td>FIP (θ)</td><td>1.05</td><td>91.58</td><td>2.88</td><td>89.52</td><td>91.7</td></tr>
+<tr><td>FIP (δ) w/o Tr(F)</td><td>4.74</td><td>91.88</td><td>5.24</td><td>89.55</td><td><strong>14.4</strong></td></tr>
+<tr><td>FIP (δ) w/o L_r</td><td>0.52</td><td>89.36</td><td>2.70</td><td>87.17</td><td>18.6</td></tr>
+<tr><td>f-FIP (full)</td><td><strong>0.38</strong></td><td><strong>92.17</strong></td><td><strong>2.53</strong></td><td><strong>89.82</strong></td><td>20.8</td></tr>
+</tbody>
+</table>
+<p><strong>What each piece contributes.</strong> Removing the Fisher-trace term leaves more of the backdoor in place: Blend ASR rises to 4.74 from 0.38. Removing the clean-accuracy retainer costs accuracy: Blend ACC falls to 89.36 from 92.17 (Table 7). Tuning only the singular-value shifts gives results similar to full-weight FIP while cutting the average runtime from 91.7 to 20.8 seconds (Table 7). The paper reports this as almost 5× faster than FT-SAM (Figure 4). The one-time SVD adds 3.63 seconds for ResNet-18 (runtime analysis, Section "Runtime Analysis" of the paper). The smoothness hypothesis also holds for the purified models. For BadNets, λ<sub>max</sub> falls from 573.8 to 2.79 under FIP, against 8.42 under ANP (Table 6).</p>
+<table class="results">
+<caption>Effect of validation-set size (CIFAR-10, BadNets). 10 samples is the one-shot setting with one image per class. Source: Table 10 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>10: ASR</th><th>10: ACC</th><th>500: ASR</th><th>500: ACC</th></tr></thead>
+<tbody>
+<tr><td>No defense</td><td>100</td><td>92.96</td><td>100</td><td>92.96</td></tr>
+<tr><td>ANP</td><td>64.73</td><td>56.28</td><td>2.84</td><td>85.96</td></tr>
+<tr><td>FT-SAM</td><td>10.46</td><td>74.10</td><td>3.74</td><td>86.17</td></tr>
+<tr><td>FIP (ours)</td><td><strong>7.38</strong></td><td><strong>83.82</strong></td><td><strong>1.86</strong></td><td><strong>89.32</strong></td></tr>
+</tbody>
+</table>
+<p><strong>Little clean data.</strong> With one clean image per class, ANP fails (64.73 ASR, 56.28 ACC). FIP still reaches 7.38 ASR with 83.82 ACC (Table 10).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Clean accuracy still drops.</strong> The paper says this directly. Every defense we tested, FIP included, loses some clean accuracy, because a small validation set does not cover the full training distribution and fine-tuning on it risks overfitting. The Fisher-weighted retainer reduces the loss but does not remove it. The Tiny-ImageNet average ACC drop is 3.08, and in the one-shot case ACC is 83.82 against 92.96 without defense (Tables 1 and 10).</li>
+<li><strong>No provable guarantee.</strong> Also stated in the paper: the method rests on empirical analysis and a supporting smoothness argument, but it does not provably remove a backdoor from a pretrained model.</li>
+<li><strong>Approximations in the objective.</strong> Tr(F) stands in for Tr(H), which in turn upper-bounds λ<sub>max</sub>. The Fisher-for-Hessian substitution is a standard approximation, not an exact identity, and the smoothness theorem relies on Lipschitz assumptions about the loss.</li>
+<li><strong>Scope of the threat model.</strong> FIP assumes a trusted, labelled clean validation set and full white-box access to the model. Our evaluation covers data-poisoning attacks at the poison rates listed in the paper, plus a limited adaptive attack. It does not cover data-free purification or training-time defenses.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>The paper names provable backdoor defense for resource-constrained, safety-critical systems as the main open direction. That means turning the empirical link between sharpness and backdoors into a certificate. Two other natural steps would be better ways to close the remaining clean-accuracy gap when clean data is scarce, and a closer study of how the spectral-shift parameterization behaves on larger transformer models, where its savings in tunable parameters should matter most.</p>
+</section>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Augmented Neural Fine-Tuning for Efficient Backdoor Purification | Nazmul Karim</title>
+<meta name="description" content="NFT removes backdoors from a trained network by fine-tuning per-neuron masks, not weights, on MixUp-augmented clean data. It needs no trigger search and works with as little as one clean image per class.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; ECCV 2024</div>
+<h1>Augmented Neural Fine-Tuning for Efficient Backdoor Purification</h1>
+<p class="byline"><span class="me">Nazmul Karim*</span>, Abdullah Al Arafat*, Umar Khalid, Zhishan Guo, Nazanin Rahnavard</p>
+<p class="small muted">* equal contribution</p>
+<p class="muted small"><span class="badge">ECCV</span>Computer Vision – ECCV 2024 (European Conference on Computer Vision), Lecture Notes in Computer Science, Springer Nature Switzerland</p>
+<div class="pub-links"><a href="https://doi.org/10.1007/978-3-031-72989-8_23">paper</a>
+<a href="https://arxiv.org/abs/2407.10052">arXiv</a>
+<a href="https://github.com/nazmul-karim170/NFT">code</a>
+<a href="../blog/nft.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> NFT removes backdoors from a trained network by fine-tuning per-neuron masks, not weights, on MixUp-augmented clean data. It needs no trigger search and works with as little as one clean image per class.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>A backdoored network behaves normally on clean inputs but sends any input carrying a hidden trigger to a label the attacker chose. This happens easily when training is outsourced, or when the training data is scraped and someone poisons a small part of it. In this paper we look at <em>test-time purification</em>: we are handed a model that has already been trained and may be backdoored, plus a small set of clean data, and we must remove the backdoor without hurting accuracy on clean inputs.</p>
+<p>In practice, the purification methods that worked best when we started this project were expensive or fragile. Defenses such as ANP, I-BAU and AWM depend on an <em>adversarial search module</em>, which reverse-engineers the trigger or searches for vulnerable neurons, and that search is costly. FT-SAM uses sharpness-aware minimization, which needs two forward-backward passes per step. Both kinds of method also tend to lose clean accuracy when the clean validation set is very small, which is the usual situation for a defender. Our aim was a defense that needs neither a trigger-synthesis search nor a special optimizer, and that still works with as little as one clean image per class.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>We use the standard data-poisoning threat model. The attacker changes a small subset of the training data into triggered pairs (x + δ, ŷ), so the trained model links the trigger δ to the target label ŷ while keeping its clean behaviour. The defender gets the trained model and a small clean validation set (1% of the training data in our main experiments). Two metrics are reported throughout. <strong>ASR</strong> (attack success rate) is the fraction of triggered test inputs that are classified as the target label. <strong>ACC</strong> is clean test accuracy. A good defense pushes ASR close to zero and changes ACC as little as possible.</p>
+<p>A simple observation underlies the method. Suppose we knew the trigger and fine-tuned the model on triggered inputs paired with their <em>correct</em> labels (x + δ, y). The model would then learn to treat δ as an ordinary augmentation, and the backdoor would disappear. We call the loss on such data the <em>ideal purification loss</em>. Trigger-synthesis defenses approximate it by searching for δ adversarially. We wanted to approximate it without searching at all.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>Neural mask Fine-Tuning (NFT) has three parts.</p>
+<p><strong>1. MixUp in place of trigger synthesis.</strong> We do not reverse-engineer δ. We fine-tune on MixUp combinations of clean validation images, x̃ = λxᵢ + (1−λ)xⱼ, with matching mixed labels and λ drawn from a Beta distribution. For a ReLU network with logistic loss in the binary case, we show that the MixUp loss upper-bounds the second-order Taylor approximation of the ideal purification loss, provided the trigger norm ‖δ‖ is no larger than a data-dependent radius ε. Minimizing the MixUp loss therefore also pushes down the loss on triggered inputs with their correct labels, without ever computing δ.</p>
+<p><strong>2. Fine-tune masks, not weights.</strong> With a small validation set, fine-tuning the weights directly overfits and clean accuracy suffers. We instead attach one scalar mask m to each neuron's weight vector, use θ ⊙ M as the weights, and optimize only M. Biases are left unchanged. Each mask is constrained to [μ(l), 1], where μ(l) is a lower bound that decreases with depth. We use an exponential schedule, α·e<sup>−βl</sup>, which lets deeper layers change more than early ones and shrinks the search space.</p>
+<p><strong>3. A mask regularizer for the few-shot case.</strong> With one sample per class, the poison cluster in feature space still breaks up, but the clean clusters also lose their separation. We add an ℓ1 penalty η<sub>c</sub>‖M₀ − M‖₁ that keeps the masks near their initial value of 1, which keeps the purified model close to the original. The coefficient is scaled as 5e−4/n<sub>c</sub>, where n<sub>c</sub> is the number of samples per class, so the penalty fades as more clean data becomes available. The final objective is the MixUp loss on θ ⊙ M plus this regularizer, minimized over masks in [μ(l), 1].</p>
+<figure class="diagram">
+  <svg viewBox="0 0 860 220" role="img" aria-labelledby="nft-dt nft-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="nft-dt">NFT purification pipeline</title>
+    <desc id="nft-dd">A small clean validation set is augmented with MixUp and used to optimize per-neuron masks applied to the frozen backdoored weights, under a MixUp loss plus a mask regularizer, producing a purified model.</desc>
+    <defs><marker id="nft-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="20" y="40" width="140" height="60" rx="6"/>
+    <text class="label" x="90" y="66" text-anchor="middle">Clean val. set</text>
+    <text class="small" x="90" y="86" text-anchor="middle">e.g. 1% of train data</text>
+    <rect class="box acc" x="190" y="40" width="140" height="60" rx="6"/>
+    <text class="label" x="260" y="66" text-anchor="middle">MixUp</text>
+    <text class="small" x="260" y="86" text-anchor="middle">λxᵢ + (1−λ)xⱼ</text>
+    <rect class="box acc" x="360" y="40" width="140" height="60" rx="6"/>
+    <text class="label" x="430" y="66" text-anchor="middle">Masked model</text>
+    <text class="small" x="430" y="86" text-anchor="middle">θ ⊙ M, m ∈ [μ(l), 1]</text>
+    <rect class="box acc" x="530" y="40" width="140" height="60" rx="6"/>
+    <text class="label" x="600" y="66" text-anchor="middle">Loss</text>
+    <text class="small" x="600" y="86" text-anchor="middle">L_mix + η‖M₀ − M‖₁</text>
+    <rect class="box" x="700" y="40" width="140" height="60" rx="6"/>
+    <text class="label" x="770" y="66" text-anchor="middle">Purified model</text>
+    <text class="small" x="770" y="86" text-anchor="middle">θ ⊙ M̂</text>
+    <rect class="box" x="330" y="150" width="180" height="56" rx="6"/>
+    <text class="label" x="420" y="174" text-anchor="middle">Backdoored weights θ</text>
+    <text class="small" x="420" y="193" text-anchor="middle">frozen; biases unchanged</text>
+    <line class="edge" x1="160" y1="70" x2="188" y2="70" marker-end="url(#nft-arr)"/>
+    <line class="edge" x1="330" y1="70" x2="358" y2="70" marker-end="url(#nft-arr)"/>
+    <line class="edge" x1="500" y1="70" x2="528" y2="70" marker-end="url(#nft-arr)"/>
+    <line class="edge" x1="670" y1="70" x2="698" y2="70" marker-end="url(#nft-arr)"/>
+    <line class="edge" x1="400" y1="150" x2="400" y2="102" marker-end="url(#nft-arr)"/>
+    <path class="edge dashed" d="M600,100 L600,125 L470,125 L470,102" marker-end="url(#nft-arr)"/>
+    <text class="small" x="640" y="142" text-anchor="middle">gradients update M only</text>
+  </svg>
+  <figcaption>NFT keeps the backdoored weights fixed and learns one scalar mask per neuron from MixUp-augmented clean data. The depth-dependent bound μ(l) and the ℓ1 mask regularizer keep the purified model close to the original, which preserves clean accuracy.</figcaption>
+</figure>
+<p>None of these steps needs an inner adversarial loop. Each training step is a single forward and backward pass through the masked network on mixed clean images, which is the main reason NFT runs faster than the baselines.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluate against 14 attacks: BadNets, Blend, TrojanNet (all-to-one and all-to-all), SIG, input-aware Dynamic (both mappings), CLB, CBA, FBA, WaNet, ISSBA, LIRA and BPPA. The benchmarks cover image classification, multi-label object detection, video action recognition and 3D point clouds, plus language generation in the supplementary material. The main baselines are ANP, I-BAU, AWM, FT-SAM and RNP. Unless stated otherwise, NFT uses 1% clean data and 100 epochs of mask fine-tuning.</p>
+<div class="table-scroll"><table class="results">
+<caption>Average drop in ASR and ACC relative to no defense (higher ASR drop and lower ACC drop are better). Source: Table 1 of the paper (arXiv v2).</caption>
+<thead><tr><th>Method</th><th>CIFAR-10 ASR drop</th><th>CIFAR-10 ACC drop</th><th>ImageNet ASR drop</th><th>ImageNet ACC drop</th></tr></thead>
+<tbody>
+<tr><td>ANP</td><td>92.63</td><td>5.94</td><td>90.08</td><td>5.17</td></tr>
+<tr><td>I-BAU</td><td>88.10</td><td>4.66</td><td>88.90</td><td>7.41</td></tr>
+<tr><td>AWM</td><td>91.21</td><td>3.71</td><td>90.01</td><td>4.72</td></tr>
+<tr><td>FT-SAM</td><td>92.61</td><td>4.26</td><td>92.24</td><td>5.61</td></tr>
+<tr><td>RNP</td><td>92.06</td><td>2.95</td><td>89.37</td><td>3.66</td></tr>
+<tr><td>NFT (ours)</td><td><strong>95.56</strong></td><td><strong>1.81</strong></td><td><strong>94.03</strong></td><td><strong>2.84</strong></td></tr>
+</tbody>
+</table></div>
+<p><strong>Single-label classification.</strong> On CIFAR-10, averaged over the attacks, NFT reduces ASR by 95.56 points and gives up 1.81 points of ACC. On ImageNet the figures are 94.03 and 2.84 (Table 1). For the Blend attack on CIFAR-10, ASR goes from 100 to 0.31 and ACC goes from 94.11 to 93.17 (Table 1). NFT does not win every cell. Against the composite CBA attack on CIFAR-10, residual ASR is still 21.60 (Table 1). For a few attacks, a baseline gets the lowest ASR, for example ANP on CLB, I-BAU on ISSBA, and AWM on ImageNet BadNets (Table 1).</p>
+<p><strong>Other tasks.</strong> On the multi-label clean-image attack, NFT brings ASR on VOC07 from 86.4 to 17.3 while mAP goes from 92.5 to 89.1, the highest post-defense mAP among the methods compared (Table 2). For video action recognition with a clean-label attack on UCF-101, NFT reaches 13.3 ASR and 71.2 ACC (Table 3). On ModelNet point clouds, it reaches 12.6 ASR and 87.7 ACC against the backdoor-points attack 3DPC-BA (Table 4). On two point-cloud attacks, RNP reaches a lower ASR (Table 4).</p>
+<div class="table-scroll"><table class="results">
+<caption>Average purification time over all 14 attacks on CIFAR-10 (seconds, one RTX 3090). Source: Table 5 of the paper (arXiv v2).</caption>
+<thead><tr><th>Method</th><th>Runtime (s)</th></tr></thead>
+<tbody>
+<tr><td>ANP</td><td>118.1</td></tr>
+<tr><td>I-BAU</td><td>92.5</td></tr>
+<tr><td>AWM</td><td>112.5</td></tr>
+<tr><td>FT-SAM</td><td>98.7</td></tr>
+<tr><td>RNP</td><td>102.6</td></tr>
+<tr><td>NFT (ours)</td><td><strong>28.4</strong></td></tr>
+</tbody>
+</table></div>
+<p><strong>Runtime.</strong> NFT takes 28.4 seconds on average, against 92.5 to 118.1 seconds for the baselines (Table 5). Most of this gap comes from removing the adversarial search and the second pass that SAM requires.</p>
+<div class="table-scroll"><table class="results">
+<caption>One-shot setting on CIFAR-10: 10 clean samples in total (one per class). Bold marks the best value in each column as printed in the paper. Source: Table 7 of the paper (arXiv v2).</caption>
+<thead><tr><th>Method</th><th>Dynamic ASR</th><th>Dynamic ACC</th><th>LIRA ASR</th><th>LIRA ACC</th></tr></thead>
+<tbody>
+<tr><td>No defense</td><td>100</td><td>92.52</td><td>99.25</td><td>92.15</td></tr>
+<tr><td>AWM</td><td>86.74</td><td>55.73</td><td>91.45</td><td>66.64</td></tr>
+<tr><td>FT-SAM</td><td>8.35</td><td>73.49</td><td>11.83</td><td>72.40</td></tr>
+<tr><td>NFT w/o regularizer</td><td>5.67</td><td>76.74</td><td><strong>4.83</strong></td><td>74.58</td></tr>
+<tr><td>NFT w/o augmentation</td><td>11.91</td><td><strong>81.86</strong></td><td>12.23</td><td>81.05</td></tr>
+<tr><td>NFT</td><td><strong>4.83</strong></td><td>80.51</td><td>5.18</td><td><strong>82.72</strong></td></tr>
+</tbody>
+</table></div>
+<p><strong>Sample efficiency and ablations.</strong> With only 10 clean images, AWM fails: on Dynamic its ASR stays at 86.74 and ACC falls to 55.73. NFT brings ASR down to 4.83 while keeping ACC at 80.51 (Table 7). The ablation rows show what each component contributes. Without MixUp, ASR is higher (11.91 on Dynamic). Without the mask regularizer, ACC is lower (76.74 against 80.51 on Dynamic) (Table 7). We also report the label correction rate, the fraction of triggered inputs returned to their true class. NFT reaches 86.82 on BadNets and 85.70 on WaNet. On SIG, FT-SAM is higher (57.64 against 55.18) (Table 8).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Clean accuracy still drops.</strong> The mask parameterization and regularizer reduce the loss of clean accuracy but do not remove it. The ImageNet average ACC drop is 2.84 (Table 1), and in the one-shot setting ACC falls from 92.52 to 80.51 on Dynamic (Table 7). Any fine-tuning defense with a small validation set has this problem.</li>
+<li><strong>The theory is narrow.</strong> The MixUp bound is derived for binary classification with logistic loss and piecewise-linear (ReLU and max-pooling) networks. It holds only when the trigger norm is at most a data-dependent ε. Large or non-additive triggers, such as warping or feature-space attacks, fall outside that analysis, even though we evaluate them empirically.</li>
+<li><strong>The defender needs clean data.</strong> NFT assumes a small, trusted, labelled validation set drawn from the training distribution. It does not cover data-free purification.</li>
+<li><strong>The schedule focuses on deeper layers.</strong> Because μ(l) gives deeper layers more freedom to change, a backdoor hidden mainly in early layers is a natural adaptive attack. The supplementary material reports an initial study of such an attack, not a full adaptive evaluation.</li>
+<li><strong>Results are not uniform.</strong> Composite attacks such as CBA keep a non-trivial residual ASR, and on a few attack and dataset pairs a baseline gets lower ASR or higher label correction (Tables 1, 4 and 8).</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>We see several modest next steps. One is to extend the MixUp-versus-ideal-loss analysis to multi-class cross-entropy and to triggers that are not small additive perturbations. Another is to choose the per-layer mask bounds from data, not from a fixed exponential schedule, which would also help against attacks that hide the backdoor in early layers. A third is to close the remaining clean-accuracy gap in the one-shot regime, for example by combining mask fine-tuning with synthetic or unlabelled data. Finally, mask fine-tuning could be tested on larger transformer models and generative tasks, where full fine-tuning is especially costly.</p>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@inproceedings{karim2024nft,
+  author    = {Nazmul Karim and Abdullah Al Arafat and Umar Khalid and Zhishan Guo and Nazanin Rahnavard},
+  title     = {Augmented Neural Fine-Tuning for Efficient Backdoor Purification},
+  booktitle = {Computer Vision -- {ECCV} 2024},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {401--418},
+  publisher = {Springer Nature Switzerland},
+  year      = {2024},
+  doi       = {10.1007/978-3-031-72989-8_23}
+}</pre>
+</section>
+<p class="small"><a href="../papers/nft.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

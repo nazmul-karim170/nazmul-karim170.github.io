@@ -1,0 +1,130 @@
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>A model trained on one domain (say, rendered synthetic images) usually loses accuracy when deployed on another (real photographs). Unsupervised domain adaptation (UDA) fixes this by training on labeled source data and unlabeled target data together. In many practical settings, though, the source data cannot travel with the model: it may be private, proprietary, or simply too large for the edge device that has to adapt. <em>Source-free domain adaptation</em> (SFDA) keeps only what is realistically available, a source-trained model and unlabeled target data.</p>
+<p>Without source labels, almost every strong SFDA method falls back on self-training with pseudo-labels produced by the source model itself. Under a real domain shift, a large share of those pseudo-labels are wrong. Deep networks fit noisy labels readily, and if they memorize wrong labels early in adaptation, every later round of pseudo-labelling inherits the mistake. On top of that, the most accurate prior methods refine pseudo-labels through a memory bank of target features, which is expensive and does not fit online test-time adaptation, where data arrives as a stream of batches.</p>
+<p>In C-SFDA we asked whether careful <em>selection</em> of pseudo-labels, scheduled as a curriculum, could replace costly memory-bank <em>refinement</em> and still produce more accurate adaptation.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>Representative SFDA methods such as SHOT, NRC, G-SFDA and AdaContrast all self-train on source-model pseudo-labels and refine those labels using the cluster structure of target features, for example by class centroids or by voting among nearest neighbours stored in a memory queue. The weakness we focus on is timing: at the start of adaptation the feature clusters are themselves built from noisy labels, so neighbours of a sample often carry a label different from its true class. Refinement can then spread noise instead of removing it.</p>
+<p>Two other ideas are relevant. <em>Curriculum learning</em> trains on easy examples first and harder ones later. Work on learning with noisy labels has shown that networks tend to fit clean examples before they memorize noisy ones, which suggests that what the model sees early matters most. Existing label-noise methods, however, generally assume the noise rate and type are bounded or known. In SFDA the noise comes from an unknown domain shift, so its rate can be high and its structure arbitrary.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>C-SFDA uses a teacher-student setup. Both start from the source weights; the teacher is an exponential moving average (EMA) of the student and produces the pseudo-labels. Instead of using every pseudo-label in a batch, we score each target sample for reliability and let the training schedule decide how much the less reliable samples contribute.</p>
+<figure class="diagram">
+  <svg viewBox="0 0 860 310" role="img" aria-labelledby="c-sfda-dt c-sfda-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="c-sfda-dt">C-SFDA training pipeline</title>
+    <desc id="c-sfda-dd">A target batch goes through an EMA teacher with augmentation-averaged predictions, is split into reliable and less reliable samples by batch-mean confidence and uncertainty thresholds, and three losses (class-balanced cross-entropy, label propagation and label-free contrastive) are weighted by a curriculum schedule to update the student, whose weights update the teacher.</desc>
+    <defs><marker id="c-sfda-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <path d="M767,60 V30 H200 V146" class="edge dashed" marker-end="url(#c-sfda-arr)"/>
+    <text x="480" y="24" text-anchor="middle" class="small">teacher = EMA of student weights</text>
+    <rect x="10" y="148" width="105" height="44" rx="6" class="box"/>
+    <text x="62" y="175" text-anchor="middle" class="label">Target batch</text>
+    <rect x="140" y="148" width="120" height="44" rx="6" class="box"/>
+    <text x="200" y="175" text-anchor="middle" class="label">EMA teacher</text>
+    <text x="200" y="210" text-anchor="middle" class="small">prediction averaged</text>
+    <text x="200" y="224" text-anchor="middle" class="small">over 12 augmentations</text>
+    <rect x="285" y="148" width="145" height="44" rx="6" class="box acc"/>
+    <text x="357" y="175" text-anchor="middle" class="label">Reliability split</text>
+    <text x="357" y="210" text-anchor="middle" class="small">conf ≥ τc and std ≤ τu</text>
+    <text x="357" y="224" text-anchor="middle" class="small">τ = batch means</text>
+    <rect x="465" y="60" width="185" height="44" rx="6" class="box"/>
+    <text x="557" y="87" text-anchor="middle" class="label">CE on reliable set</text>
+    <text x="557" y="124" text-anchor="middle" class="small">class-balanced</text>
+    <rect x="465" y="148" width="185" height="44" rx="6" class="box"/>
+    <text x="557" y="175" text-anchor="middle" class="label">Label propagation</text>
+    <text x="557" y="212" text-anchor="middle" class="small">on less reliable set</text>
+    <rect x="465" y="236" width="185" height="44" rx="6" class="box"/>
+    <text x="557" y="263" text-anchor="middle" class="label">Contrastive loss</text>
+    <text x="557" y="298" text-anchor="middle" class="small">label-free, two views</text>
+    <rect x="685" y="148" width="165" height="44" rx="6" class="box acc"/>
+    <text x="767" y="175" text-anchor="middle" class="label">Curriculum weights</text>
+    <text x="767" y="210" text-anchor="middle" class="small">μr decays faster when easy</text>
+    <text x="767" y="224" text-anchor="middle" class="small">μc decays exponentially</text>
+    <rect x="685" y="60" width="165" height="44" rx="6" class="box"/>
+    <text x="767" y="87" text-anchor="middle" class="label">Student update</text>
+    <line x1="115" y1="170" x2="138" y2="170" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <line x1="260" y1="170" x2="283" y2="170" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <line x1="430" y1="165" x2="463" y2="88" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <line x1="430" y1="170" x2="463" y2="170" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <path d="M62,192 V258 H463" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <line x1="650" y1="82" x2="683" y2="160" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <line x1="650" y1="170" x2="683" y2="170" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <line x1="650" y1="258" x2="683" y2="180" class="edge" marker-end="url(#c-sfda-arr)"/>
+    <line x1="767" y1="148" x2="767" y2="106" class="edge" marker-end="url(#c-sfda-arr)"/>
+  </svg>
+  <figcaption>C-SFDA in one picture. The highlighted blocks are the two new pieces: a threshold-free reliability split and a curriculum that sets how much each loss counts at every step.</figcaption>
+</figure>
+<h3>Stable pseudo-labels</h3>
+<p>The teacher's pseudo-label for a sample is the argmax of its predictions averaged over L = 12 augmented copies, using one generic augmentation policy for all datasets. Combined with the EMA teacher, this gives smoother labels than a single forward pass. Averaging alone does not prevent memorization, though, so the next step is selection.</p>
+<h3>Reliability without per-dataset thresholds</h3>
+<p>Each sample gets two statistics: prediction confidence, and uncertainty, measured as the standard deviation of confidence across the 12 augmented predictions. The augmentations act as a small, artificial distribution shift inside the target domain, so a sample whose prediction swings under them is likely to be one the model has not adapted to yet. A sample counts as reliable if its confidence is at least the batch-average confidence and its uncertainty is at most the batch-average uncertainty. Because the thresholds are batch means, nothing has to be tuned per dataset, and the rule works on a single incoming batch, which is what online adaptation needs. Since this reliable set can miss whole classes, we add back a few less reliable samples with a large gap between their top-2 confidences.</p>
+<h3>Three losses and a curriculum</h3>
+<p>Reliable samples are trained with class-balanced cross-entropy, weighted by inverse class frequency. Less reliable samples get a label-propagation loss (squared distance between the prediction and the one-hot pseudo-label), which in effect carries label information from the reliable group to the rest. A fully unsupervised SimCLR-style contrastive loss between two augmented views uses no labels at all, so label noise cannot corrupt it.</p>
+<p>The curriculum is in how these terms are weighted. The total loss is μr·CE + (1 − μr)·propagation + μc·contrastive. μr starts at 1, so early training learns only from reliable samples. Each iteration it is multiplied by (1 − α·e^(−1/d)), where d = τu/τc is a difficulty score for the current batch: a hard batch barely moves μr, an easy one lets training shift toward the less reliable samples. The contrastive weight μc starts at 0.5 and decays exponentially, because label-free representation learning helps most at the start. For semantic segmentation we keep the same selection logic per pixel, using per-class percentile thresholds, train with cross-entropy on reliable pixels plus an entropy term, and update only the batch-norm parameters.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluated on four classification benchmarks (Office-31, Office-Home, VisDA, DomainNet with ResNet-50, or ResNet-101 for VisDA) and three segmentation transfers with DeepLabV2. On every classification benchmark C-SFDA has the best average accuracy among the source-free methods compared (Tables 1-4). On VisDA it reaches 87.8% against 86.8% for AdaContrast, and its gain is largest on the hardest class, truck, at 63.5% against 49.7% (Table 3). On DomainNet it reaches 69.0% against 67.8% (Table 4).</p>
+<table class="results">
+<caption>Average top-1 accuracy (%) of source-free methods. A dash means the method is not in that table. Source: Tables 1, 2, 3 and 4 of the paper (arXiv v1 / CVF version).</caption>
+<thead><tr><th>Method</th><th>Office-31</th><th>Office-Home</th><th>VisDA</th><th>DomainNet</th></tr></thead>
+<tbody>
+<tr><td>SHOT</td><td>88.6</td><td>71.8</td><td>82.9</td><td>67.1</td></tr>
+<tr><td>A²Net</td><td>90.1</td><td>72.8</td><td>84.3</td><td>-</td></tr>
+<tr><td>SFDA-DE</td><td>90.1</td><td>72.9</td><td>86.5</td><td>-</td></tr>
+<tr><td>AdaContrast</td><td>-</td><td>-</td><td>86.8</td><td>67.8</td></tr>
+<tr><td>C-SFDA (ours)</td><td><strong>90.5</strong></td><td><strong>73.5</strong></td><td><strong>87.8</strong></td><td><strong>69.0</strong></td></tr>
+</tbody>
+</table>
+<p>Because selection works one batch at a time, the same recipe runs unchanged as online test-time adaptation: a single pass over the target stream. Here the gaps are wider: 82.1% against 78.7% for online AdaContrast on VisDA (Table 3), and 43.0 against 39.2 mIoU for AUGCO on online SYNTHIA→Cityscapes (Table 6). In offline segmentation the gains are small. On GTA5→Cityscapes C-SFDA reaches 48.3 mIoU against 48.1 for HCL (Table 5), and on SYNTHIA→Cityscapes 44.6 against 43.5 (Table 6). Unlike HCL, it needs no historical feature memory.</p>
+<table class="results">
+<caption>Segmentation (mIoU) and online adaptation. "Strongest baseline" is the best source-free or test-time method listed in the same table. Source: Tables 3-7 of the paper.</caption>
+<thead><tr><th>Setting</th><th>Source only</th><th>Strongest baseline</th><th>C-SFDA</th></tr></thead>
+<tbody>
+<tr><td>GTA5→Cityscapes (Table 5)</td><td>36.4</td><td>48.1 (HCL)</td><td><strong>48.3</strong></td></tr>
+<tr><td>SYNTHIA→Cityscapes, 16 classes (Table 6)</td><td>31.3</td><td>43.5 (HCL)</td><td><strong>44.6</strong></td></tr>
+<tr><td>Online GTA5→Cityscapes (Table 5)</td><td>-</td><td>45.9 (AUGCO)</td><td><strong>46.3</strong></td></tr>
+<tr><td>Online SYNTHIA→Cityscapes (Table 6)</td><td>-</td><td>39.2 (AUGCO)</td><td><strong>43.0</strong></td></tr>
+<tr><td>Online Cityscapes→Dark Zurich (Table 7)</td><td>28.8</td><td>32.4 (AUGCO)</td><td><strong>33.2</strong></td></tr>
+<tr><td>Online VisDA, accuracy % (Table 3)</td><td>-</td><td>78.7 (AdaContrast)</td><td><strong>82.1</strong></td></tr>
+<tr><td>Online DomainNet, accuracy % (Table 4)</td><td>-</td><td>62.6 (AdaContrast)</td><td><strong>63.1</strong></td></tr>
+</tbody>
+</table>
+<p>The ablation (Table 8) shows where the gains come from. Plain self-training on all pseudo-labels reaches only 57.2% on VisDA. Selecting by confidence alone already gives 85.2%, and adding the uncertainty criterion raises this to 87.4%. Cross-entropy on the selected samples alone gives 85.9%, which suggests that learning only from reliable samples does most of the work, and the contrastive term adds the rest. Removing the curriculum schedule costs 0.7 points on VisDA-C (87.8 vs 87.1) and 0.4 on DomainNet (69.0 vs 68.6) (Table 9). Standard noisy-label methods (GCE, PCL, ELR) applied to SFDA fall well short of C-SFDA (Fig. 4b). We attribute this to the unbounded, shift-induced noise that those methods do not model. The training curves on VisDA (Fig. 3) behave as intended: mean confidence rises, mean uncertainty falls, more samples are selected as reliable as training goes on, and most selected pseudo-labels are correct.</p>
+<table class="results">
+<caption>Ablation, average accuracy (%). Source: Table 8 of the paper.</caption>
+<thead><tr><th>Variant</th><th>Office-31</th><th>Office-Home</th><th>VisDA</th><th>DomainNet</th></tr></thead>
+<tbody>
+<tr><td>Self-training with all pseudo-labels</td><td>81.1</td><td>62.3</td><td>57.2</td><td>52.6</td></tr>
+<tr><td>Confidence-only selection, all losses</td><td>87.6</td><td>69.2</td><td>85.2</td><td>65.5</td></tr>
+<tr><td>Full selection, CE only</td><td>88.7</td><td>71.6</td><td>85.9</td><td>67.3</td></tr>
+<tr><td>Full selection, CE + propagation</td><td>88.9</td><td>72.3</td><td>86.4</td><td>67.9</td></tr>
+<tr><td>Full C-SFDA</td><td><strong>90.5</strong></td><td><strong>73.5</strong></td><td><strong>87.8</strong></td><td><strong>69.0</strong></td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Reliability can mislead under very large shifts.</strong> As we note in the paper, how reliable the initial pseudo-labels are depends on the size of the shift. When the shift is extreme, confidence and uncertainty may be poor guides, and we expect the method to become over-restrictive, selecting too few samples. Such cases may need extra measures such as noise-robust self-supervised learning or strongly augmented source training.</li>
+<li><strong>Classes with very low initial accuracy stay hard.</strong> Some Cityscapes classes, for example train, start with very low pixel accuracy, and selective pseudo-labelling does not recover them well (Table 5). The offline segmentation gains over HCL are small.</li>
+<li><strong>Not uniformly best per class.</strong> The averages are highest, but on individual Office-Home transfers and VisDA classes other methods sometimes win (Tables 2 and 3).</li>
+<li><strong>Scope.</strong> All experiments assume a closed-set shift (source and target share the same label set) and use CNN backbones (ResNet, DeepLabV2). The 12-view augmentation used for scoring adds inference cost per training sample, and the choice of augmentations matters for the uncertainty estimate (Fig. 4a).</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<ul>
+<li>Make selection robust to extreme shifts, for example by combining it with noise-robust self-supervised objectives, as the paper suggests.</li>
+<li>Go beyond the closed-set assumption to partial-set or open-set adaptation, where some target samples belong to no source class and should never be selected.</li>
+<li>Learn or adapt the augmentation policy used for uncertainty, since the number and type of views affect accuracy.</li>
+<li>Study continual test-time adaptation over long, non-stationary streams, where the memory-free design should help.</li>
+</ul>
+</section>

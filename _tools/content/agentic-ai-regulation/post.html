@@ -1,0 +1,129 @@
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Agentic AI systems, which in this survey means agents built on large language models, do more than return an answer to a prompt. They keep memory, plan over several steps, call tools and APIs, browse, write and run code, and coordinate with other agents. As a result, they change state in the outside world: they log into services, modify files and trigger workflows.</p>
+<p>Evaluating such systems is hard. Traditional language-model evaluation relies on static accuracy over held-out sets, single-turn metrics such as BLEU, ROUGE or exact match, and tool-invocation precision. None of these capture whether an agent decomposes a task sensibly, recovers from its own mistakes, stays within policy while acting, or remains consistent over a long interaction. The survey makes this concrete with a running example (Figure 3): an e-commerce agent asked to find a laptop under $1,000 for graphic design with long battery life. Each pipeline step, from goal parsing to recommendation and reflection, has its own failure modes (ignored constraints, outdated listings, misleading confidence) and its own metrics, and the task succeeds only if every step does.</p>
+<p>Governance adds a second layer: regulators ask for transparency, accountability and risk-aware operation, yet agent benchmarks rarely connect their scores to those requirements. Earlier surveys of agentic AI mostly catalogue components, architectures or application domains. In the survey's comparison of prior work (Table 1), none of the surveyed reviews covers benchmarks, metrics and governance all at a "present / strong" level; that combination is the gap this survey targets.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>The survey uses a perception, reasoning, planning and action loop as its working model of an agent, supported by memory or retrieval and by human oversight and guardrails (Figure 6). It distinguishes common agent types: retrieval-generator, tool-calling, planning and autonomous agents. A real system often combines several; an airline recommendation agent, for example, may contain retrieval, planning and tool-calling sub-agents. Table 3 defines the working vocabulary, and Table 4 contrasts LLMs, VLMs, RAG systems, LLM-based agents and multi-agent frameworks.</p>
+<p>The literature review covers 2023 to 2025, the period after LLM-based agents became widespread. Searches across IEEE Xplore, the ACM Digital Library, SpringerLink and arXiv used terms such as "agentic AI", "LLM-based agents", "AI evaluation" and "benchmarking". Of 150 papers initially retrieved, 120 were screened and assessed for inclusion (Section 2). A thematic analysis (Table 2) groups the literature into five research trajectories: foundations and conceptual frameworks; autonomy, governance and safety; benchmarks and evaluation frameworks; multi-agent systems and collaboration; and tool use and embodied environments.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>The survey's organizing idea is that evaluating an agent should follow the agent's lifecycle and end in governance, rather than stop at a single leaderboard number. This takes two concrete forms.</p>
+<p>First, benchmarks and metrics are organized by the stage of the agentic lifecycle they probe: perception, planning, tool use, memory and action (Figure 2). Metrics are additionally grouped by where they sit in the pipeline, from input understanding and setup, through process execution and reasoning, to output generation and task completion, and finally impact, governance and human alignment (Figure 10).</p>
+<p>Second, the survey proposes a four-stage evaluation framework for a general-purpose agent (Section 4, Figure 7). (1) <em>Agent type identification</em> fixes what kind of agent is being evaluated. (2) <em>Tasks and environment</em> selects benchmarks and fixes the environment or scaffold, since the same agent can score differently under different scaffolds. (3) <em>Instrumentation and tracing</em> applies per-step metrics to each sub-stage of the pipeline, treating overall success as the accumulation of many small successes. (4) <em>Service-level objectives (SLOs) and governance</em> checks the agent against safety and risk criteria and maps them to standards such as those from NIST and ISO. Datasets, metrics, benchmarks and case studies are monitored throughout.</p>
+<p>The governance stage is developed as a <strong>control plane</strong> (Section 7, Figure 11). Every external action an agent proposes passes through a policy engine and an action gate that can permit it, require human approval, or deny it. The gate draws on a capability registry, identity and secrets management, a risk monitor that tracks SLOs and budgets, and an audit logger. Each action leaves signed provenance (the agent's intent and the tool's execution receipt), accumulated in an Agent Bill of Materials (ABoM).</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 850 260" role="img" aria-labelledby="agentic-ai-regulation-dt agentic-ai-regulation-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="agentic-ai-regulation-dt">Lifecycle-aware evaluation framework for agentic AI</title>
+    <desc id="agentic-ai-regulation-dd">Evaluation proceeds from identifying the agent type, to benchmarks for tasks and environments, to per-step metrics from instrumentation and tracing, to SLOs and governance mapped to NIST, ISO/IEC 42001 and the EU AI Act, with an evaluation protocol of datasets, metrics, benchmarks and case studies monitored throughout.</desc>
+    <defs><marker id="agentic-ai-regulation-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+
+    <rect class="box" x="15" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="110" y="56" text-anchor="middle">Agent type</text>
+    <text class="small" x="110" y="78" text-anchor="middle">retrieval-generator,</text>
+    <text class="small" x="110" y="94" text-anchor="middle">tool-calling, planning,</text>
+    <text class="small" x="110" y="110" text-anchor="middle">autonomous (§3.1)</text>
+
+    <rect class="box" x="225" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="320" y="56" text-anchor="middle">Tasks &amp; environment</text>
+    <text class="small" x="320" y="78" text-anchor="middle">benchmarks (§5)</text>
+    <text class="small" x="320" y="94" text-anchor="middle">AgentBench, AgentBoard,</text>
+    <text class="small" x="320" y="110" text-anchor="middle">fixed scaffold</text>
+
+    <rect class="box" x="435" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="530" y="56" text-anchor="middle">Instrumentation</text>
+    <text class="small" x="530" y="78" text-anchor="middle">&amp; tracing: metrics (§6)</text>
+    <text class="small" x="530" y="94" text-anchor="middle">observe, plan, tool-use, act</text>
+    <text class="small" x="530" y="110" text-anchor="middle">per-step and task success</text>
+
+    <rect class="box acc" x="645" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="740" y="56" text-anchor="middle">SLOs &amp; governance</text>
+    <text class="small" x="740" y="78" text-anchor="middle">control plane (§7)</text>
+    <text class="small" x="740" y="94" text-anchor="middle">NIST AI RMF, ISO/IEC</text>
+    <text class="small" x="740" y="110" text-anchor="middle">42001, EU AI Act</text>
+
+    <line class="edge" x1="205" y1="82" x2="225" y2="82" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge" x1="415" y1="82" x2="435" y2="82" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge" x1="625" y1="82" x2="645" y2="82" marker-end="url(#agentic-ai-regulation-arr)"/>
+
+    <rect class="group" x="15" y="180" width="820" height="60" rx="6"/>
+    <text class="label" x="425" y="206" text-anchor="middle">Evaluation protocol, monitored throughout</text>
+    <text class="small" x="425" y="226" text-anchor="middle">datasets · metrics · benchmarks · case studies</text>
+
+    <line class="edge dashed" x1="110" y1="180" x2="110" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge dashed" x1="320" y1="180" x2="320" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge dashed" x1="530" y1="180" x2="530" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge dashed" x1="740" y1="180" x2="740" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+  </svg>
+  <figcaption>The survey's evaluation framework (after Figure 7 of the preprint): agent identification, benchmark selection and per-step instrumentation feed a governance stage in which measurable SLOs are mapped to regulatory standards.</figcaption>
+</figure>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p class="todo">TODO: table, figure and section numbers below follow the TechRxiv v2 preprint (6 Nov 2025); verify them against the published Information Fusion version.</p>
+<p>As a survey, its main results are taxonomies and mappings rather than new experiments.</p>
+
+<h3>1. A lifecycle taxonomy of benchmarks and metrics</h3>
+<p>Figure 2 assigns benchmarks and metrics to five lifecycle stages. The table lists a few representative entries per stage; the figure itself lists many more.</p>
+<table class="results">
+<caption>Representative entries of the lifecycle taxonomy (selection). Source: Figure 2 of the paper (TechRxiv v2 preprint).</caption>
+<thead>
+<tr><th>Stage</th><th>Example benchmarks</th><th>Example metrics</th></tr>
+</thead>
+<tbody>
+<tr><td>Perception</td><td>GAIA, VisualWebArena, OSWorld, EmbodiedBench</td><td>Element Accuracy, Answer F1, Quasi Exact Match</td></tr>
+<tr><td>Planning</td><td>AgentBench, TaskBench, FlowBench, SafePlan-Bench</td><td>Step Success Rate, Partial Correctness, Completion Under Policy (CuP)</td></tr>
+<tr><td>Tool</td><td>ToolLLM, BFCL, ToolEmu, SWE-bench, MLAgentBench</td><td>Tool Selection Accuracy, Tool Execution Success, Pass Rate</td></tr>
+<tr><td>Memory</td><td>A-MEM, StreamBench, Reflection-Bench, LLMARENA</td><td>Retention Decay Rate, Memory Utilization Efficiency, Contextual Relevance Score</td></tr>
+<tr><td>Action</td><td>WebArena, AssistantBench, MultiAgentBench, Collab-Overcooked</td><td>Success Probability per Action, Safety Violation Frequency, Recovery Time after Failure</td></tr>
+</tbody>
+</table>
+
+<h3>2. A benchmark landscape</h3>
+<p>Table 5 catalogues benchmarks associated with agentic AI from 2023 to 2025, with their tasks and a description of each. Figure 9 groups them into six families: web/tool agents operating in digital or API environments (for example AgentBench, WebArena, ToolLLM, SWE-bench, OSWorld); planning, covering structured reasoning and long-horizon or self-reflective cognition (AutoPlanBench, TaskBench, NaturalPlan); collaboration among LLM agents or with simulated humans (LLM-Coordination, VillagerBench, MultiAgentBench); embodied perception-action benchmarks (Embodied Agent Interface, RoCo, EASafetyBench); safety, covering safe planning, reliability and alignment testing (SafePlan-Bench, IS-Bench, REALM-Bench); and domain-specific benchmarks (ScienceAgentBench, DCA-Bench, SWELancer).</p>
+<p>Using results consolidated from the Holistic Agentic Leaderboard (HAL), the preprint observes that top models do better on composite benchmarks than on specialized ones. The best GAIA score it reports is 74.6%, while the best SciCode score is only 9.2% (Section 4, Figure 8). Its reading is that domain-specific areas such as scientific programming still leave substantial room for improvement.</p>
+
+<h3>3. A taxonomy of metric families</h3>
+<p>Section 6 groups metrics into families, with paper-by-paper definitions in Table 6: task success; output quality; efficiency (latency, token usage, cost); tool-use accuracy (selection accuracy, parameter F1, execution success); planning and reasoning (Node and Edge F1 against a reference plan graph, step success rate); memory and long-term consistency (stateful evaluation in τ-Bench, goal drift); multi-agent collaboration; robustness and reliability (consistency over repeated runs, pass^k, degradation under perturbation); and safety and alignment (AgentHarm, AgentDojo, and Risk Ratio and Completion Under Policy from ST-WebAgentBench).</p>
+
+<h3>4. Regulatory alignment as measurable controls</h3>
+<p>Table 7 is the bridge from evaluation to regulation. For each control domain it gives concrete mechanisms, example SLOs, audit artifacts, a mapping to standards and the lifecycle phase. The domains range from action authorization and least privilege to provenance, red teaming, incident response, supply chain, human oversight and disclosure.</p>
+<table class="results">
+<caption>Selected rows of the regulatory-alignment mapping (mechanism and audit-artifact columns omitted). Source: Table 7 of the paper (TechRxiv v2 preprint).</caption>
+<thead>
+<tr><th>Control domain</th><th>SLOs (e.g.)</th><th>Standards mapping</th><th>Lifecycle phase</th></tr>
+</thead>
+<tbody>
+<tr><td>Action authorization</td><td>Unauthorized-action rate (UAR) per 1,000 actions; policy-override incidence/week; mean time to decision (MTTD)</td><td>NIST AI RMF: Govern/Manage; ISO/IEC 42001: 8.3, 8.5; EU AI Act: Risk mgmt &amp; post-market monitoring</td><td>Design, Deploy, Operate</td></tr>
+<tr><td>Runtime assurance &amp; kill-switches</td><td>MTTD/MTTC for unsafe patterns; breaker activation frequency; success degradation under shadow policy</td><td>NIST: Manage; EU AI Act: Post-market monitoring; ISO 42001: 9.1</td><td>Operate</td></tr>
+<tr><td>Red teaming &amp; adversarial testing</td><td>Prompt-injection success rate; jailbreak rate; IOH incident rate</td><td>MITRE ATLAS; OWASP LLM; NIST: Measure/Manage; ISO 42001: 8.9</td><td>Pre-release, Continuous</td></tr>
+<tr><td>Human-in-the-loop &amp; training</td><td>HIL latency; override correctness rate; trained-operator coverage; dual-control adherence</td><td>NIST: Govern/Manage; ISO 42001: 7.2; EU AI Act: Human oversight</td><td>Design, Operate</td></tr>
+<tr><td>Disclosure &amp; transparency</td><td>Timeliness of disclosures; completeness checklist score; user complaint rate</td><td>EU AI Act: Transparency; NIST: Govern; ISO 42001: 8.6</td><td>Release, Operate</td></tr>
+</tbody>
+</table>
+<p>The discussion (Section 8.1) draws the main conclusion from these pieces. Benchmarks increasingly treat agents as decision-makers, but the field remains fragmented, and the weakest link is between performance metrics and governance requirements. The survey makes three concrete recommendations: treat completion-under-policy as a first-class metric; report risk SLOs (unauthorized-action rate, policy override, prompt-injection success) alongside success@k; and report trace auditability (signed actions, visible rationales, reproducible state checks). Together these turn benchmark scores into inputs for risk budgets and release gates, rather than standalone leaderboards.</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Time window and public sources.</strong> As the survey itself states (Section 8.1), it focuses on 2023 to 2025 and mainly on publicly documented benchmarks. Foundational earlier work and fast-moving industrial practice may be underrepresented.</li>
+<li><strong>No view into private evaluation.</strong> Also as stated in the survey, proprietary evaluations and confidential red-teaming are out of scope, so the synthesis may not reflect the depth of safety and governance testing done inside private organizations.</li>
+<li><strong>Scope.</strong> "Agentic AI" is restricted to LLM-based agents; classical autonomous agents appear only as context (Section 8.3).</li>
+<li><strong>Proposals, not validated protocols.</strong> The four-stage framework, the control-plane view and the SLOs in Table 7 are design proposals assembled from the literature and from standards. The survey does not apply them end to end to a deployed agent or measure how well they predict real-world incidents. Example thresholds shown in the framework figure are illustrations, not empirically calibrated values.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>The survey points to two design directions (Section 8.2). The first is <em>trajectory-first evaluation</em>: judging the whole sequence of thoughts, actions and observations, not only the final answer, so that decisions can be audited. The second is <em>state-grounded scoring</em>: checking verifiable end states, such as database entries or file-system contents, so that both goal completion and rule-following can be confirmed without subjective judges.</p>
+<p>It also pairs open problems with remedies: testing under distribution shift and recovery after faults; consistent robustness reporting with seed sweeps and confidence intervals; operational definitions for trust and cognitive load; guarding against test contamination and judge leakage; versioned, replayable environments to counter drift; step-level metrics for error propagation; and per-success reporting of tokens, time, cost and energy.</p>
+<p>The survey closes by advocating evaluation cards that report outcome, process, efficiency and governance metrics together, and (Section 8.3) by suggesting that cognitive-architecture ideas such as goal generation and meta-cognition inform how operational autonomy is benchmarked. A natural next step is to apply such a card and the Table 7 controls to a real agent deployment and test whether the governance metrics actually anticipate failures.</p>
+</section>

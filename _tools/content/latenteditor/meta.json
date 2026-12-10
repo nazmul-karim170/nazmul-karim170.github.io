@@ -1,0 +1,33 @@
+{
+  "slug": "latenteditor",
+  "title": "LatentEditor: Text Driven Local Editing of 3D Scenes",
+  "authors": [
+    "Umar Khalid",
+    "Hasan Iqbal",
+    "Nazmul Karim",
+    "Muhammad Tayyab",
+    "Jing Hua",
+    "Chen Chen"
+  ],
+  "equal_contribution": [
+    "Umar Khalid",
+    "Hasan Iqbal",
+    "Nazmul Karim"
+  ],
+  "venue_short": "ECCV 2024",
+  "venue_full": "Computer Vision – ECCV 2024: 18th European Conference, Milan, Italy, September 29–October 4, 2024, Proceedings, Part LXIV, Lecture Notes in Computer Science, pp. 364–380, Springer",
+  "year": 2024,
+  "doi": "10.1007/978-3-031-73039-9_21",
+  "paper_url": "https://doi.org/10.1007/978-3-031-73039-9_21",
+  "arxiv": "2312.09313",
+  "code_url": "https://github.com/umarkhalidAI/LatentEditor",
+  "project_url": "https://latenteditor.github.io/",
+  "tldr": "LatentEditor trains a NeRF directly in Stable Diffusion's latent space and derives an edit mask from the gap between InstructPix2Pix's conditional and unconditional noise predictions, so text edits stay local and need fewer iterations.",
+  "abstract": "While neural fields have made significant strides in view synthesis and scene reconstruction, editing them poses a formidable challenge due to their implicit encoding of geometry and texture information from multi-view inputs. In this paper, we introduce LatentEditor, an innovative framework designed to empower users with the ability to perform precise and locally controlled editing of neural fields using text prompts. Leveraging denoising diffusion models, we successfully embed real-world scenes into the latent space, resulting in a faster and more adaptable NeRF backbone for editing compared to traditional methods. To enhance editing precision, we introduce a delta score to calculate the 2D mask in the latent space that serves as a guide for local modifications while preserving irrelevant regions. Our novel pixel-level scoring approach harnesses the power of InstructPix2Pix (IP2P) to discern the disparity between IP2P conditional and unconditional noise predictions in the latent space. The edited latents conditioned on the 2D masks are then iteratively updated in the training set to achieve 3D local editing. Our approach achieves faster editing speeds and superior output quality compared to existing 3D editing models, bridging the gap between textual instructions and high-quality 3D scene editing in latent space. We show the superiority of our approach on four benchmark 3D datasets, LLFF, IN2N, NeRFStudio and NeRF-Art. Project Page: https://latenteditor.github.io/",
+  "bibtex": "@inproceedings{khalid2024latenteditor,\n  title     = {LatentEditor: Text Driven Local Editing of 3D Scenes},\n  author    = {Khalid, Umar and Iqbal, Hasan and Karim, Nazmul and Tayyab, Muhammad and Hua, Jing and Chen, Chen},\n  booktitle = {Computer Vision -- ECCV 2024},\n  series    = {Lecture Notes in Computer Science},\n  pages     = {364--380},\n  publisher = {Springer Nature Switzerland},\n  year      = {2024},\n  isbn      = {9783031730399},\n  doi       = {10.1007/978-3-031-73039-9_21}\n}",
+  "source_read": "arXiv:2312.09313v4 LaTeX source (ECCV camera-ready text, main paper); arXiv abs page for abstract; Crossref / doi.org metadata for published authors, pages and BibTeX (Springer landing page blocked automated access).",
+  "todos": [
+    "arXiv listing metadata omits Muhammad Tayyab, but the arXiv v4 PDF/LaTeX and the published (Crossref) version include him; published list used.",
+    "LNCS volume number not included in BibTeX (Crossref gives only 'Part LXIV')."
+  ]
+}

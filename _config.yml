@@ -1,0 +1,6 @@
+# GitHub Pages builds this repository with Jekyll. Pages are plain HTML (no front matter),
+# so Jekyll copies them unchanged. Folders starting with "_" (_tools, _drafts) are never published.
+exclude:
+  - README.md
+  - _tools
+  - _drafts

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning | Nazmul Karim</title>
+<meta name="description" content="Sample-selection methods for noisy labels tend to keep mostly easy classes. UNICON selects the same fraction of low-divergence samples from every class and adds contrastive learning, which gives large gains at very high noise rates.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; CVPR 2022</div>
+<h1>UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning</h1>
+<p class="byline"><span class="me">Nazmul Karim</span>, Mamshad Nayeem Rizve, Nazanin Rahnavard, Ajmal Mian, Mubarak Shah</p>
+
+<p class="muted small"><span class="badge">CVPR</span>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022, pp. 9676-9686</p>
+<div class="pub-links"><a href="https://openaccess.thecvf.com/content/CVPR2022/html/Karim_UniCon_Combating_Label_Noise_Through_Uniform_Selection_and_Contrastive_Learning_CVPR_2022_paper.html">paper</a>
+<a href="https://arxiv.org/abs/2203.14542">arXiv</a>
+<a href="https://github.com/nazmul-karim170/UNICON">code</a>
+<a href="../blog/unicon.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> Sample-selection methods for noisy labels tend to keep mostly easy classes. UNICON selects the same fraction of low-divergence samples from every class and adds contrastive learning, which gives large gains at very high noise rates.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Large labelled datasets are usually built cheaply: images are scraped from the web and labelled from search queries, user tags or surrounding text. A fraction of those labels will be wrong. Deep networks are a problem here: given enough epochs, a standard network will fit arbitrary labels, including incorrect ones, and its test accuracy drops as a result.</p>
+<p>The strongest methods for learning with noisy labels at the time used a two-stage recipe. First they <em>select</em> a subset of training samples that probably have correct labels. Then they train with an off-the-shelf semi-supervised learning (SSL) method, keeping the labels of the selected samples and treating the rest as unlabelled data. These methods work well at moderate noise but degrade quickly as the noise rate rises. In UNICON we asked why, and the answer turned out to be the selection step itself.</p>
+<p>When we looked at which samples DivideMix (DMix) selects on CIFAR-10 with 90% symmetric noise, the "clean" set was heavily imbalanced across classes. After warm-up, 1228 samples were selected from one class and only 10 from another (Fig. 2a). Selection based on small loss naturally favours <em>easy</em> classes, the ones the network learns first. Clean samples from harder classes (cats and dogs in CIFAR-10, for example) still have high loss early on and get rejected. If the method tries to fix this by selecting more samples, precision drops and noisy labels leak into the clean set (Fig. 2b). The classifier then memorises them, the pseudo-labels it produces for the unlabelled part get worse (Fig. 2c), and test accuracy falls (Fig. 2d).</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>We train on a dataset D of N image-label pairs, some of whose labels are wrong. The network has three parts: a CNN feature extractor f, a classification layer h, and a projection head g used for contrastive learning. Selection-based methods rely on an observation from earlier work on memorisation: networks learn simple, consistent patterns before they memorise noisy labels. Early in training, then, a sample's loss tells you something about whether its label is correct. Co-teaching uses this by having two networks pick small-loss samples for each other. DivideMix normalises per-sample cross-entropy, fits a two-component Gaussian mixture model to split the data into D<sub>clean</sub> and D<sub>noisy</sub>, and then trains two networks with MixMatch-style SSL.</p>
+<p>Two weaknesses of this line of work drove our design. First, no prior method constrains the class distribution of D<sub>clean</sub>, so it inherits the easy-class bias described above. Second, these methods often use different hyperparameters and constraints for different noise rates and types on the same dataset. Jo-SRC also uses the Jensen-Shannon divergence for clean-sample detection, but its selection threshold has to be tuned by hand at different stages of training.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>UNICON (<strong>Uni</strong>form selection + <strong>Con</strong>trastive learning) changes two things in the standard pipeline.</p>
+<p><strong>1. Uniform, class-balanced selection.</strong> For each training sample we average the softmax predictions of two networks to get p<sub>i</sub>, then measure the Jensen-Shannon divergence d<sub>i</sub> = JSD(y<sub>i</sub>, p<sub>i</sub>) between the given label and the prediction. JSD is symmetric and bounded between 0 and 1. So unlike cross-entropy it needs no normalisation, and we fit no mixture model to it. From the distribution of divergences we compute a cutoff. If the average divergence d<sub>avg</sub> is at or above an adjustment threshold d<sub>μ</sub>, the cutoff is d<sub>avg</sub> − (d<sub>avg</sub> − d<sub>min</sub>)/τ. Otherwise it is d<sub>avg</sub>. The fraction of samples below the cutoff becomes the <em>filter rate</em> R. Then, instead of taking the lowest-divergence samples globally, we take the lowest R portion <em>within each class</em>. The selected set is class-balanced by construction, with about NR/C samples per class. When a class has fewer samples than that, we take all of them.</p>
+<p>Because R comes from the network's own predictions, the selection adapts as training goes on. When predictions are poor early in training (high d<sub>avg</sub>), the cutoff becomes conservative and fewer noisy samples get in.</p>
+<p><strong>2. Contrastive learning on the unlabelled set.</strong> Selection is never perfect, and any noisy samples left in D<sub>clean</sub> push the network toward memorisation. To get a training signal that does not depend on labels at all, we add a SimCLR-style contrastive loss on two augmented views of each sample in D<sub>noisy</sub>, computed through the projection head g. The SSL part follows FixMatch-style weak/strong augmentation. Pseudo-labels come from weakly augmented copies, losses are computed on strongly augmented copies, and MixUp is applied between clean and noisy samples. The total loss is L<sub>tot</sub> = L<sub>semi</sub> + λ<sub>C</sub>·L<sub>C</sub>. On CIFAR-10 with 90% noise, adding the contrastive loss raised the ROC-AUC of clean-sample selection (Fig. 4), which means the two components reinforce each other.</p>
+<figure class="diagram">
+  <svg viewBox="0 0 860 270" role="img" aria-labelledby="unicon-dt unicon-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="unicon-dt">UNICON training loop</title>
+    <desc id="unicon-dd">Two networks score every training sample with the Jensen-Shannon divergence between label and averaged prediction; a filter rate derived from these scores selects the same fraction of lowest-divergence samples from each class as the clean set, the rest form the noisy set, and both feed semi-supervised training with an added contrastive loss before the next round of selection.</desc>
+    <defs><marker id="unicon-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="20" y="45" width="130" height="60" rx="6"/>
+    <text class="label" x="85" y="71" text-anchor="middle">Training set</text>
+    <text class="small" x="85" y="90" text-anchor="middle">noisy labels</text>
+    <rect class="box" x="175" y="45" width="140" height="60" rx="6"/>
+    <text class="label" x="245" y="71" text-anchor="middle">Two networks</text>
+    <text class="small" x="245" y="90" text-anchor="middle">averaged softmax pᵢ</text>
+    <rect class="box" x="340" y="45" width="130" height="60" rx="6"/>
+    <text class="label" x="405" y="71" text-anchor="middle">JSD(yᵢ, pᵢ)</text>
+    <text class="small" x="405" y="90" text-anchor="middle">→ filter rate R</text>
+    <rect class="box acc" x="495" y="45" width="170" height="60" rx="6"/>
+    <text class="label" x="580" y="71" text-anchor="middle">Uniform selection</text>
+    <text class="small" x="580" y="90" text-anchor="middle">lowest R in each class</text>
+    <rect class="box" x="695" y="10" width="145" height="50" rx="6"/>
+    <text class="label" x="767" y="32" text-anchor="middle">Clean set</text>
+    <text class="small" x="767" y="49" text-anchor="middle">keeps labels</text>
+    <rect class="box" x="695" y="95" width="145" height="50" rx="6"/>
+    <text class="label" x="767" y="117" text-anchor="middle">Noisy set</text>
+    <text class="small" x="767" y="134" text-anchor="middle">labels dropped</text>
+    <rect class="box acc" x="620" y="195" width="220" height="60" rx="6"/>
+    <text class="label" x="730" y="221" text-anchor="middle">SSL + contrastive</text>
+    <text class="small" x="730" y="240" text-anchor="middle">L_semi + λ_C · L_C</text>
+    <rect class="box" x="360" y="195" width="200" height="60" rx="6"/>
+    <text class="label" x="460" y="221" text-anchor="middle">Update networks</text>
+    <text class="small" x="460" y="240" text-anchor="middle">one at a time</text>
+    <line class="edge" x1="150" y1="75" x2="173" y2="75" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="315" y1="75" x2="338" y2="75" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="470" y1="75" x2="493" y2="75" marker-end="url(#unicon-arr)"/>
+    <path class="edge" d="M665,65 L680,65 L680,35 L693,35" marker-end="url(#unicon-arr)"/>
+    <path class="edge" d="M665,85 L680,85 L680,120 L693,120" marker-end="url(#unicon-arr)"/>
+    <path class="edge" d="M840,35 L852,35 L852,180 L800,180 L800,193" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="740" y1="145" x2="740" y2="193" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="620" y1="225" x2="562" y2="225" marker-end="url(#unicon-arr)"/>
+    <path class="edge dashed" d="M360,225 L245,225 L245,107" marker-end="url(#unicon-arr)"/>
+    <text class="small" x="300" y="215" text-anchor="middle">re-select</text>
+  </svg>
+  <figcaption>One round of UNICON. The new parts are the class-uniform selection driven by a JSD-based filter rate, and the contrastive loss added to semi-supervised training. Selection is repeated before each network is trained.</figcaption>
+</figure>
+<p>Two smaller design choices also matter. We average both networks' predictions for selection, but to limit confirmation bias we train the networks one at a time, and we redo the selection before training the second one.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluate on CIFAR-10 and CIFAR-100 with synthetic symmetric noise (20–90%) and asymmetric noise (10–40%), on Tiny-ImageNet, and on two real-world noisy datasets, Clothing1M and WebVision. CIFAR and Tiny-ImageNet use PreAct ResNet18. Clothing1M uses an ImageNet-pretrained ResNet-50, and WebVision uses InceptionResNetV2 trained from scratch.</p>
+<div class="table-scroll"><table class="results">
+<caption>Test accuracy (%) under symmetric label noise. Source: Table 2 of the paper (arXiv v4).</caption>
+<thead><tr><th>Method</th><th>CIFAR-10 80%</th><th>CIFAR-10 90%</th><th>CIFAR-100 80%</th><th>CIFAR-100 90%</th></tr></thead>
+<tbody>
+<tr><td>CE</td><td>62.9</td><td>42.7</td><td>19.9</td><td>10.1</td></tr>
+<tr><td>MOIT</td><td>75.8</td><td>70.1</td><td>51.4</td><td>24.5</td></tr>
+<tr><td>DMix</td><td>92.9</td><td>76.0</td><td>60.2</td><td>31.5</td></tr>
+<tr><td>ELR</td><td>93.3</td><td>78.7</td><td>60.8</td><td>33.4</td></tr>
+<tr><td>UNICON</td><td><strong>93.9</strong></td><td><strong>90.8</strong></td><td><strong>63.9</strong></td><td><strong>44.8</strong></td></tr>
+</tbody>
+</table></div>
+<p>The improvement grows with the noise rate. At 90% symmetric noise, UNICON reaches 90.8% on CIFAR-10 and 44.8% on CIFAR-100, against 78.7% and 33.4% for ELR, the strongest baseline in the table (Table 2). That CIFAR-100 gap is the 11.4% improvement stated in the abstract. Under asymmetric noise UNICON is best on CIFAR-100 at all three rates, for example 74.8% at 40% (Table 3). We pushed CIFAR-10 to even higher noise levels to see where the method breaks down:</p>
+<div class="table-scroll"><table class="results">
+<caption>CIFAR-10 accuracy (%) under severe symmetric noise. Source: Table 1 of the paper (arXiv v4).</caption>
+<thead><tr><th>Method</th><th>90%</th><th>92%</th><th>95%</th><th>98%</th></tr></thead>
+<tbody>
+<tr><td>DMix</td><td>76.08</td><td>57.62</td><td>51.28</td><td>17.18</td></tr>
+<tr><td>UNICON</td><td><strong>90.81</strong></td><td><strong>87.61</strong></td><td><strong>80.82</strong></td><td><strong>50.63</strong></td></tr>
+</tbody>
+</table></div>
+<p>On the larger benchmarks the margins are smaller. On Tiny-ImageNet, UNICON's best accuracy at 50% noise is 52.7%, compared with 51.6% for M-correction (Table 4). On Clothing1M it reaches 74.98% versus 74.81% for ELR (Table 5). On WebVision, MOIT has the better top-1 accuracy (78.76% vs. our 77.60%), while UNICON has the best top-5 accuracy at 93.44% and the best top-1 and top-5 on the ILSVRC12 validation set, 75.29% and 93.72% (Table 6).</p>
+<div class="table-scroll"><table class="results">
+<caption>Ablation, best test accuracy (%) at high noise. Source: Table 7 of the paper (arXiv v4).</caption>
+<thead><tr><th>Variant</th><th>C10 80%</th><th>C10 90%</th><th>C100 80%</th><th>C100 90%</th></tr></thead>
+<tbody>
+<tr><td>w/o class balancing</td><td>91.41</td><td>85.49</td><td>60.51</td><td>39.87</td></tr>
+<tr><td>w/o contrastive loss</td><td>91.67</td><td>87.28</td><td>60.54</td><td>41.83</td></tr>
+<tr><td>w/o ensemble</td><td>92.38</td><td>88.84</td><td>62.98</td><td>42.36</td></tr>
+<tr><td>UNICON (full)</td><td><strong>93.97</strong></td><td><strong>90.81</strong></td><td><strong>63.98</strong></td><td><strong>44.82</strong></td></tr>
+</tbody>
+</table></div>
+<p>Every component matters most at the highest noise rate. Removing class balancing hurts the most: at 90% noise, CIFAR-10 accuracy drops from 90.81% to 85.49% (Table 7). Removing the contrastive loss costs 3.53 points on CIFAR-10 and 2.99 on CIFAR-100 at 90% noise (Table 7). Training accuracy confirms the memorisation story. With UNICON it stays low on the noisy training labels, while standard cross-entropy training ends up fitting them completely (Fig. 6).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>The class-balance prior assumes roughly balanced classes.</strong> As the paper notes, if the dataset itself is strongly imbalanced, forcing an equal share of clean samples from each class can be restrictive. The prior could be adjusted to a known class distribution, but knowing that distribution in advance is also a strong assumption, and we did not explore it.</li>
+<li><strong>The gains are concentrated at high noise.</strong> At low noise rates other methods can match or beat UNICON. DMix is slightly better at 20% symmetric noise on CIFAR-10 (96.1% vs. 96.0%), and ELR is better at 10% asymmetric noise (95.4% vs. 95.3%) (Tables 2 and 3). One possible reason is that when D<sub>noisy</sub> is small, the contrastive loss has little unlabelled data to work with.</li>
+<li><strong>The margins on real-world noise are modest.</strong> On Clothing1M and WebVision, the differences from the best baselines are a fraction of a point to about one point, and MOIT is better on WebVision top-1 (Tables 5 and 6). We also observed that Clothing1M results depend on the length of warm-up.</li>
+<li><strong>Some settings remain.</strong> Selection has no per-dataset threshold, but the cutoff rule still has a filter coefficient τ and an adjustment threshold d<sub>μ</sub>, and SSL training adds loss weights. Most baseline numbers are copied from the original papers rather than re-run under one protocol.</li>
+<li><strong>Noise models.</strong> The synthetic experiments use symmetric and class-flip asymmetric noise. Instance-dependent noise is not studied separately.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<ul>
+<li>Replace the fixed uniform prior with one that tracks an estimated class distribution, so that class-aware selection also works on naturally long-tailed noisy datasets.</li>
+<li>Study the low-noise regime directly. For example, the contrastive term could be weighted by the size of the unlabelled set, so that it doesn't dilute training when most labels are clean.</li>
+<li>Evaluate class-uniform selection under instance-dependent noise models and on more real-world noisy datasets, where noise concentrates on visually confusable classes.</li>
+<li>Uniform selection only replaces the selection rule, so it can be combined with stronger SSL and self-supervised objectives than the ones used here.</li>
+</ul>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@InProceedings{Karim_2022_CVPR_UniCon,
+    author    = {Karim, Nazmul and Rizve, Mamshad Nayeem and Rahnavard, Nazanin and Mian, Ajmal and Shah, Mubarak},
+    title     = {UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning},
+    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+    month     = {June},
+    year      = {2022},
+    pages     = {9676-9686}
+}</pre>
+</section>
+<p class="small"><a href="../papers/unicon.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

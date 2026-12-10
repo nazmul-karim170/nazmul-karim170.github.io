@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNLL: A Semi-Supervised Approach for Continual Noisy Label Learning | Nazmul Karim</title>
+<meta name="description" content="CNLL targets continual learning from noisy data streams. A cheap class-masked loss with a mean threshold separates clean from noisy samples, and semi-supervised fine-tuning uses the noisy samples as unlabelled data instead of discarding them.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; CVPR 2022 Workshops</div>
+<h1>CNLL: A Semi-Supervised Approach for Continual Noisy Label Learning</h1>
+<p class="byline"><span class="me">Nazmul Karim</span>, Umar Khalid, Ashkan Esmaeili, Nazanin Rahnavard</p>
+
+<p class="muted small"><span class="badge">CVPRW</span>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops, 2022 (Workshop on Continual Learning in Computer Vision, CLVision), pp. 3878-3888</p>
+<div class="pub-links"><a href="https://openaccess.thecvf.com/content/CVPR2022W/CLVision/html/Karim_CNLL_A_Semi-Supervised_Approach_for_Continual_Noisy_Label_Learning_CVPRW_2022_paper.html">paper</a>
+<a href="https://arxiv.org/abs/2204.09881">arXiv</a>
+<a href="https://github.com/nazmul-karim170/CNLL">code</a>
+<a href="../blog/cnll.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> CNLL targets continual learning from noisy data streams. A cheap class-masked loss with a mean threshold separates clean from noisy samples, and semi-supervised fine-tuning uses the noisy samples as unlabelled data instead of discarding them.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Continual learning asks a model to learn from a stream of data whose distribution changes over time, without forgetting what it learned earlier. Learning with noisy labels asks a model to generalise even though part of its training labels are wrong. Both are well studied on their own. Real data streams, however, are usually both non-stationary and noisily labelled, and the two problems make each other worse. Replay-based continual learners keep a small buffer of past samples and train on it again and again. If that buffer contains mislabelled samples, those errors get rehearsed repeatedly, and forgetting is worse than without noise.</p>
+<p>Standard noisy-label methods don't transfer well to this setting. They assume access to the whole dataset, they often need many epochs to separate clean from noisy samples, and in an online, task-free stream only a few hundred samples are available at any moment. When we started this work, the only method designed for both problems together was Self-Purified Replay (SPR). It builds a clean replay buffer using self-supervised learning, which is accurate but slow, and it throws away every sample it judges to be noisy. CNLL (Continual Noisy Label Learning) was our attempt at a simpler and cheaper purification step that also puts the noisy samples to use instead of discarding them.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>We follow the <em>online task-free</em> setting used by SPR. At each time step the learner receives a sample (x<sub>t</sub>, y<sub>t</sub>) from the current distribution. The distribution changes from task to task, but the learner is never told where a task begins or ends. The label y<sub>t</sub> may be wrong. A typical replay method minimises the loss on the current buffer D plus the loss on a replay buffer B of stored past samples. Both buffers can contain noise, and SPR showed that keeping the replay buffer clean is what matters most for performance.</p>
+<p>Our separation step relies on a well-known observation about memorisation. Networks fit simple, consistent patterns before they memorise noisy labels, so after a short warm-up with a low learning rate, clean samples tend to have lower loss than mislabelled ones. Many offline noisy-label methods split the data on this basis. In a stream there is an extra difficulty: the current buffer usually contains only a few of the classes seen so far. A loss computed over all classes can then be misleading, because the model may spread probability onto classes that are not present in the buffer at all.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>CNLL has two stages. The first is a cheap purification step that splits the incoming stream into clean and noisy buffers. The second is a semi-supervised fine-tuning stage that uses both.</p>
+<p><strong>Masked-loss purification.</strong> Incoming samples fill a delay buffer D of 500 samples. When it is full, we warm up the model on D with cross-entropy and a low learning rate (0.001). Then we compute a per-sample distance l<sub>i</sub> = MSE(y<sub>i</sub>, m ⊙ p<sub>i</sub>) between the one-hot label and the prediction. The binary mask m keeps only the classes currently present in D, which removes the misleading probability on absent classes. Samples whose loss is below the mean loss of the buffer go to a clean delay buffer C, and the rest go to a noisy delay buffer N. The threshold is just the mean, so there is no separation hyperparameter to tune for each noise type, noise rate or dataset. We also maintain two replay buffers. When C fills up, its N<sub>1</sub> = 25 lowest-loss samples are added to a clean replay buffer B<sub>C</sub>. When N fills up, its N<sub>2</sub> = 50 highest-loss samples are added to a noisy replay buffer B<sub>N</sub> (Table 4 lists the buffer sizes).</p>
+<p><strong>Semi-supervised fine-tuning.</strong> Instead of discarding the noisy buffers, we treat them as unlabelled data. The labelled set is S = C ∪ B<sub>C</sub> and the unlabelled set is U = N ∪ B<sub>N</sub>. We fine-tune a copy of the model in a FixMatch-style procedure. Predictions on weakly augmented copies refine the labels in S and provide pseudo-labels for U. MixUp is applied to strongly augmented copies. The loss combines a supervised term, an unsupervised term and a uniform-prior regulariser that stops the model from assigning everything to one class. The fine-tuned copy is then used for inference.</p>
+<figure class="diagram">
+  <svg viewBox="0 0 860 270" role="img" aria-labelledby="cnll-dt cnll-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="cnll-dt">CNLL pipeline</title>
+    <desc id="cnll-dd">A noisy data stream fills a delay buffer; after a short warm-up, a class-masked MSE loss thresholded at its mean splits the buffer into clean and noisy buffers with their replay buffers; clean data are used as labelled and noisy data as unlabelled data for semi-supervised fine-tuning, and the fine-tuned model is used for inference.</desc>
+    <defs><marker id="cnll-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="20" y="45" width="120" height="60" rx="6"/>
+    <text class="label" x="80" y="71" text-anchor="middle">Data stream</text>
+    <text class="small" x="80" y="90" text-anchor="middle">noisy, task-free</text>
+    <rect class="box" x="165" y="45" width="130" height="60" rx="6"/>
+    <text class="label" x="230" y="71" text-anchor="middle">Delay buffer D</text>
+    <text class="small" x="230" y="90" text-anchor="middle">500 samples</text>
+    <rect class="box" x="320" y="45" width="130" height="60" rx="6"/>
+    <text class="label" x="385" y="71" text-anchor="middle">Warm-up</text>
+    <text class="small" x="385" y="90" text-anchor="middle">CE, low LR</text>
+    <rect class="box acc" x="475" y="45" width="180" height="60" rx="6"/>
+    <text class="label" x="565" y="71" text-anchor="middle">Masked MSE loss</text>
+    <text class="small" x="565" y="90" text-anchor="middle">split at mean loss</text>
+    <rect class="box" x="685" y="10" width="160" height="50" rx="6"/>
+    <text class="label" x="765" y="32" text-anchor="middle">Clean buffer C</text>
+    <text class="small" x="765" y="49" text-anchor="middle">+ replay B_C (low loss)</text>
+    <rect class="box" x="685" y="95" width="160" height="50" rx="6"/>
+    <text class="label" x="765" y="117" text-anchor="middle">Noisy buffer N</text>
+    <text class="small" x="765" y="134" text-anchor="middle">+ replay B_N (high loss)</text>
+    <rect class="box acc" x="585" y="195" width="260" height="60" rx="6"/>
+    <text class="label" x="715" y="221" text-anchor="middle">SSL fine-tuning</text>
+    <text class="small" x="715" y="240" text-anchor="middle">S labelled, U unlabelled</text>
+    <rect class="box" x="345" y="195" width="180" height="60" rx="6"/>
+    <text class="label" x="435" y="221" text-anchor="middle">Inference</text>
+    <text class="small" x="435" y="240" text-anchor="middle">fine-tuned copy</text>
+    <line class="edge" x1="140" y1="75" x2="163" y2="75" marker-end="url(#cnll-arr)"/>
+    <line class="edge" x1="295" y1="75" x2="318" y2="75" marker-end="url(#cnll-arr)"/>
+    <line class="edge" x1="450" y1="75" x2="473" y2="75" marker-end="url(#cnll-arr)"/>
+    <path class="edge" d="M655,65 L670,65 L670,35 L683,35" marker-end="url(#cnll-arr)"/>
+    <path class="edge" d="M655,85 L670,85 L670,120 L683,120" marker-end="url(#cnll-arr)"/>
+    <path class="edge" d="M845,35 L854,35 L854,180 L800,180 L800,193" marker-end="url(#cnll-arr)"/>
+    <line class="edge" x1="740" y1="145" x2="740" y2="193" marker-end="url(#cnll-arr)"/>
+    <line class="edge" x1="585" y1="225" x2="527" y2="225" marker-end="url(#cnll-arr)"/>
+    <path class="edge dashed" d="M230,105 L230,165 L80,165 L80,107" marker-end="url(#cnll-arr)"/>
+    <text class="small" x="155" y="183" text-anchor="middle">reset D, keep streaming</text>
+  </svg>
+  <figcaption>The CNLL pipeline. The two new parts are the class-masked loss used to purify each delay buffer, and semi-supervised fine-tuning that uses the noisy buffers as unlabelled data instead of discarding them.</figcaption>
+</figure>
+<p>Compared with SPR, purification here needs only a short supervised warm-up and one forward pass per sample, with no self-supervised training. The samples SPR would discard still contribute through the unsupervised loss.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We use the SPR benchmark protocol. MNIST and CIFAR-10 are split into five tasks of two classes each, with symmetric noise (20/40/60%) and asymmetric noise (20/40%). CIFAR-100 is split into 20 tasks of five classes, grouped either at random or by superclass. MNIST uses a two-hidden-layer MLP, and CIFAR uses ResNet-18. Baseline numbers come from SPR's paper. They cover replay strategies (CRS, PRS, MIR, GDumb) combined with noisy-label methods (L2R, Pencil, SL, JoCoR). Reported numbers are averages over five random seeds.</p>
+<div class="table-scroll"><table class="results">
+<caption>Overall accuracy (%) on CIFAR-10 after continual learning on all tasks; delay buffer size 500. Source: Table 1 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>sym 20</th><th>sym 40</th><th>sym 60</th><th>asym 20</th><th>asym 40</th></tr></thead>
+<tbody>
+<tr><td>Multitask, 0% noise (offline)</td><td colspan="5">84.7</td></tr>
+<tr><td>Finetune</td><td>18.5</td><td>18.1</td><td>17.0</td><td>15.3</td><td>12.4</td></tr>
+<tr><td>CRS + L2R</td><td>29.3</td><td>22.7</td><td>16.5</td><td>39.2</td><td>35.2</td></tr>
+<tr><td>GDumb</td><td>29.2</td><td>22.0</td><td>16.2</td><td>33.0</td><td>32.5</td></tr>
+<tr><td>SPR</td><td>43.9</td><td>43.0</td><td>40.0</td><td>44.5</td><td>43.9</td></tr>
+<tr><td>CNLL</td><td><strong>68.7</strong></td><td><strong>65.1</strong></td><td><strong>52.8</strong></td><td><strong>67.2</strong></td><td><strong>59.3</strong></td></tr>
+</tbody>
+</table></div>
+<p>On CIFAR-10 with 20% symmetric noise, CNLL reaches 68.7% against 43.9% for SPR, a gain of 24.8 points. On MNIST at the same noise level it reaches 92.8% against 85.4% (Table 1). CNLL is best in all ten MNIST and CIFAR-10 settings (Table 1). The offline, noise-free Multitask upper bound of 84.7% on CIFAR-10 (Table 1) shows that the gap to ideal training is still large.</p>
+<div class="table-scroll"><table class="results">
+<caption>Accuracy (%) on CIFAR-100 (20 tasks); the 60% superclass column is omitted for width. Source: Table 2 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>random 20</th><th>random 40</th><th>random 60</th><th>superclass 20</th><th>superclass 40</th></tr></thead>
+<tbody>
+<tr><td>GDumb + SL</td><td>19.3</td><td>13.8</td><td>8.8</td><td>18.6</td><td>13.9</td></tr>
+<tr><td>SPR</td><td>21.5</td><td>21.1</td><td>18.1</td><td>20.5</td><td>19.8</td></tr>
+<tr><td>CNLL</td><td><strong>38.7</strong></td><td><strong>32.1</strong></td><td><strong>26.2</strong></td><td><strong>39.0</strong></td><td><strong>32.6</strong></td></tr>
+</tbody>
+</table></div>
+<p>On CIFAR-100, CNLL beats the next best method by 17.2 points at 20% random symmetric noise (38.7% vs. 21.5%, Table 2), and the improvement is similar for superclass noise (Table 2). We attribute much of the gain to better purification. The next table reports what fraction of the noisy labels each method removes from the clean buffer.</p>
+<div class="table-scroll"><table class="results">
+<caption>Percentage of noisy labels filtered out of the clean buffer (higher is better). Source: Table 3 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>MNIST sym 20</th><th>MNIST sym 60</th><th>C10 sym 20</th><th>C10 sym 60</th><th>C10 asym 40</th></tr></thead>
+<tbody>
+<tr><td>AUM</td><td>7.0</td><td>11.7</td><td>36.0</td><td>11.7</td><td>30.0</td></tr>
+<tr><td>INCV</td><td>23.0</td><td>14.3</td><td>22.0</td><td>9.3</td><td>30.0</td></tr>
+<tr><td>SPR</td><td>96.0</td><td>93.0</td><td>75.5</td><td>54.3</td><td>60.0</td></tr>
+<tr><td>CNLL</td><td><strong>98.1</strong></td><td><strong>96.8</strong></td><td><strong>82.6</strong></td><td><strong>66.0</strong></td><td><strong>73.5</strong></td></tr>
+</tbody>
+</table></div>
+<p>The mean-thresholded masked loss filters more noise than SPR's self-supervised purifier in every setting except MNIST with 20% asymmetric noise, where both reach 100 (Table 3). For example, it filters 82.6% versus 75.5% on CIFAR-10 with 20% symmetric noise (Table 3). Offline noisy-label filters such as AUM and INCV, which expect much more data, do poorly on these small streaming buffers (Table 3). A t-SNE plot of CIFAR-10 test features shows clearly separated class clusters even when the model is trained with 20% noise (Fig. 2).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Synthetic noise only.</strong> We evaluate symmetric and class-flip asymmetric noise on MNIST, CIFAR-10 and CIFAR-100. As the paper's future-work section says, instance-dependent noise and real-world noisy benchmarks such as WebVision (which SPR uses) and Clothing1M are not covered.</li>
+<li><strong>One continual-learning setting.</strong> Only online task-free continual learning is studied. Other protocols, such as task-incremental learning or longer and more imbalanced streams, are untested.</li>
+<li><strong>Limited analysis of components.</strong> The paper has no ablation table that separates the effect of the class mask, the mean threshold, the replay-buffer rules and the semi-supervised fine-tuning. The claim that the mean is the best threshold is stated as an empirical finding, without a table.</li>
+<li><strong>Cost is not measured.</strong> We argue that purification is cheaper than SPR's self-supervised training, but the paper reports no wall-clock or compute comparison. The method still warms up for 30 epochs on each delay buffer and fine-tunes for 60 epochs.</li>
+<li><strong>Baselines.</strong> All baseline numbers are taken from SPR's paper, not re-run, and small models are used (an MLP on MNIST, ResNet-18 on CIFAR).</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<ul>
+<li>Extend the evaluation to instance-dependent noise and real-world noisy streams such as WebVision and Clothing1M. The paper names this as its main next step.</li>
+<li>Run a component-wise ablation and measure compute directly, so that the speed advantage over self-supervised purification is quantified.</li>
+<li>Try other continual-learning protocols, and replace the mean-loss threshold with one that adapts to how many classes are present in the buffer.</li>
+</ul>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@InProceedings{Karim_2022_CVPR_CNLL,
+    author    = {Karim, Nazmul and Khalid, Umar and Esmaeili, Ashkan and Rahnavard, Nazanin},
+    title     = {CNLL: A Semi-Supervised Approach for Continual Noisy Label Learning},
+    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops},
+    month     = {June},
+    year      = {2022},
+    pages     = {3878-3888}
+}</pre>
+</section>
+<p class="small"><a href="../papers/cnll.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

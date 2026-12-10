@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free-Editor: Zero-Shot Text-Driven 3D Scene Editing | Nazmul Karim</title>
+<meta name="description" content="Free-Editor edits a whole NeRF scene from a single text-edited view: a generalizable NeRF with an Edit Transformer propagates the edit to novel views without per-scene retraining, cutting edit time to minutes.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html" aria-current="page">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article>
+<div class="kicker">Paper &middot; ECCV 2024</div>
+<h1>Free-Editor: Zero-Shot Text-Driven 3D Scene Editing</h1>
+<p class="byline"><span class="me">Nazmul Karim*</span>, Hasan Iqbal*, Umar Khalid*, Chen Chen, Jing Hua</p>
+<p class="small muted">* equal contribution</p>
+<p class="muted small"><span class="badge">ECCV</span>Computer Vision – ECCV 2024: 18th European Conference, Milan, Italy, September 29–October 4, 2024, Proceedings, Part LXXX, Lecture Notes in Computer Science, pp. 436–453, Springer</p>
+<div class="pub-links"><a href="https://doi.org/10.1007/978-3-031-72989-8_25">paper</a>
+<a href="https://arxiv.org/abs/2312.13663">arXiv</a>
+<a href="https://github.com/nazmul-karim170/Free-Editor">code</a>
+<a href="https://free-editor.github.io/">project</a>
+<a href="../blog/free-editor.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> Free-Editor edits a whole NeRF scene from a single text-edited view: a generalizable NeRF with an Edit Transformer propagates the edit to novel views without per-scene retraining, cutting edit time to minutes.</div>
+<figure class="teaser"><img src="../assets/img/papers/free-editor.jpg" alt="Overview figure from the Free-Editor: Zero-Shot Text-Driven 3D Scene Editing paper" loading="lazy"><figcaption>Overview figure from the paper.</figcaption></figure>
+<h2>Abstract</h2>
+<p>Text-to-Image (T2I) diffusion models have recently gained traction for their versatility and user-friendliness in 2D content generation and editing. However, training a diffusion model specifically for 3D scene editing is challenging due to the scarcity of large-scale datasets. Currently, editing 3D scenes necessitates either retraining the model to accommodate various 3D edits or developing specific methods tailored to each unique editing type. Moreover, state-of-the-art (SOTA) techniques require multiple synchronized edited images from the same scene to enable effective scene editing. Given the current limitations of T2I models, achieving consistent editing effects across multiple images remains difficult, leading to multi-view inconsistency in editing. This inconsistency undermines the performance of 3D scene editing when these images are utilized. In this study, we introduce a novel, training-free 3D scene editing technique called Free-Editor, which enables users to edit 3D scenes without the need for model retraining during the testing phase. Our method effectively addresses the issue of multi-view style inconsistency found in state-of-the-art (SOTA) methods through the implementation of a single-view editing scheme. Specifically, we demonstrate that editing a particular 3D scene can be achieved by modifying only a single view. To facilitate this, we present an Edit Transformer that ensures intra-view consistency and inter-view style transfer using self-view and cross-view attention mechanisms, respectively. By eliminating the need for model retraining and multi-view editing, our approach significantly reduces editing time and memory resource requirements, achieving runtimes approximately 20 times faster than SOTA methods. We have performed extensive experiments on various benchmark datasets, showcasing the diverse editing capabilities of our proposed technique.</p>
+<h2>Method at a glance</h2>
+<figure class="diagram">
+  <svg viewBox="0 0 880 250" role="img" aria-labelledby="free-editor-dt free-editor-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="free-editor-dt">Free-Editor pipeline</title>
+    <desc id="free-editor-dd">One edited starting view and several unedited source views are encoded by a CNN, fused by the Edit Transformer, aggregated along epipolar lines and turned into colour by a ray transformer to render an edited target view.</desc>
+    <defs><marker id="free-editor-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <text class="small" x="85" y="22" text-anchor="middle">edited once with IP2P</text>
+    <rect class="box" x="10" y="30" width="150" height="44" rx="6"/>
+    <text class="label" x="85" y="57" text-anchor="middle">Edited start view</text>
+    <rect class="box" x="10" y="140" width="150" height="44" rx="6"/>
+    <text class="label" x="85" y="167" text-anchor="middle">M source views</text>
+    <text class="small" x="85" y="132" text-anchor="middle">unedited, posed</text>
+    <rect class="box" x="195" y="85" width="110" height="44" rx="6"/>
+    <text class="label" x="250" y="112" text-anchor="middle">CNN encoder</text>
+    <rect class="box acc" x="340" y="75" width="140" height="64" rx="6"/>
+    <text class="label" x="410" y="103" text-anchor="middle">Edit Transformer</text>
+    <text class="small" x="410" y="122" text-anchor="middle">self + cross attn</text>
+    <rect class="box" x="515" y="75" width="130" height="64" rx="6"/>
+    <text class="label" x="580" y="103" text-anchor="middle">Epipolar</text>
+    <text class="label" x="580" y="121" text-anchor="middle">transformer</text>
+    <rect class="box" x="680" y="75" width="180" height="64" rx="6"/>
+    <text class="label" x="770" y="103" text-anchor="middle">Ray transformer</text>
+    <text class="small" x="770" y="122" text-anchor="middle">+ MLP to RGB</text>
+    <rect class="box" x="680" y="180" width="180" height="44" rx="6"/>
+    <text class="label" x="770" y="207" text-anchor="middle">Edited target view</text>
+    <line class="edge" x1="160" y1="52" x2="195" y2="98" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="160" y1="162" x2="195" y2="116" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="305" y1="107" x2="340" y2="107" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="480" y1="107" x2="515" y2="107" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="645" y1="107" x2="680" y2="107" marker-end="url(#free-editor-arr)"/>
+    <line class="edge" x1="770" y1="139" x2="770" y2="180" marker-end="url(#free-editor-arr)"/>
+    <text class="small" x="195" y="212">Training: L_mse + L_con (multi-view consistency) + L_self + L_en</text>
+    <text class="small" x="195" y="232">Test: edit one view, render any pose, no retraining</text>
+  </svg>
+  <figcaption>Free-Editor renders an edited target view from one edited starting view and M unedited source views. The Edit Transformer (highlighted) injects the edit into the source-view features before standard epipolar and ray aggregation.</figcaption>
+</figure>
+<p>A longer, plain-language walkthrough of the problem, method, results and limitations is in the <a href="../blog/free-editor.html">blog post</a>.</p>
+<h2>BibTeX</h2>
+<pre>@inproceedings{karim2024freeeditor,
+  title     = {Free-Editor: Zero-Shot Text-Driven 3D Scene Editing},
+  author    = {Karim, Nazmul and Iqbal, Hasan and Khalid, Umar and Chen, Chen and Hua, Jing},
+  booktitle = {Computer Vision -- ECCV 2024},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {436--453},
+  publisher = {Springer Nature Switzerland},
+  year      = {2024},
+  isbn      = {9783031729898},
+  doi       = {10.1007/978-3-031-72989-8_25}
+}</pre>
+<p class="small"><a href="../bib/free-editor.bib" download>Download .bib</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>
