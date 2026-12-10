@@ -1,0 +1,38 @@
+{
+  "slug": "psf-4d",
+  "title": "PSF-4D: A Progressive Sampling Framework for View-Consistent 4D Editing",
+  "authors": [
+    "Hasan Iqbal",
+    "Nazmul Karim",
+    "Azib Farooq",
+    "Umar Khalid",
+    "Chen Chen",
+    "Zichun Zhong",
+    "Jing Hua"
+  ],
+  "equal_contribution": [
+    "Hasan Iqbal",
+    "Nazmul Karim"
+  ],
+  "venue_short": "Computers & Graphics",
+  "venue_full": "Computers & Graphics, vol. 138, article 104645, Elsevier, 2026",
+  "year": 2026,
+  "doi": "10.1016/j.cag.2026.104645",
+  "paper_url": "https://doi.org/10.1016/j.cag.2026.104645",
+  "arxiv": "2503.11044",
+  "code_url": "https://github.com/nazmul-karim170/SPF-4D",
+  "project_url": "",
+  "tldr": "PSF-4D edits dynamic 4D scenes with a text-to-video diffusion model by correlating the initial noise across time and across camera views, then iteratively blending new edits with renders of the current 4D model.",
+  "abstract": "Instruction-guided generative models, especially those using text-to-image (T2I) and text-to-video (T2V) diffusion frameworks, have advanced the field of content editing in recent years. To extend these capabilities to 4D scene, we introduce a progressive sampling framework for 4D editing (PSF-4D) that ensures temporal and multi-view consistency by intuitively controlling the noise initialization during forward diffusion. For temporal coherence, we design a correlated Gaussian noise structure that links frames over time, allowing each frame to depend meaningfully on prior frames. Additionally, to ensure spatial consistency across views, we implement a cross-view noise model, which uses shared and independent noise components to balance commonalities and distinct details among different views. To further enhance spatial coherence, PSF-4D incorporates view-consistent iterative refinement, embedding view-aware information into the denoising process to ensure aligned edits across frames and views. Our approach enables high-quality 4D editing without relying on external models, addressing key challenges in previous methods. Through extensive evaluation on multiple benchmarks and multiple editing aspects (e.g., style transfer, multi-attribute editing, object removal, local editing, etc.), we show the effectiveness of our proposed method. Experimental results demonstrate that our proposed method outperforms state-of-the-art 4D editing methods in diverse benchmarks.",
+  "bibtex": "@article{iqbal2026psf4d,\n  title     = {{PSF-4D}: A Progressive Sampling Framework for View-Consistent {4D} Editing},\n  author    = {Iqbal, Hasan and Karim, Nazmul and Farooq, Azib and Khalid, Umar and Chen, Chen and Zhong, Zichun and Hua, Jing},\n  journal   = {Computers \\& Graphics},\n  volume    = {138},\n  pages     = {104645},\n  year      = {2026},\n  publisher = {Elsevier},\n  issn      = {0097-8493},\n  doi       = {10.1016/j.cag.2026.104645}\n}",
+  "source_read": "arXiv:2503.11044v3 LaTeX source (pre-journal version; the Computers & Graphics version of record was not accessible: ScienceDirect returned 403). Abstract from arXiv abs page. Crossref / doi.org metadata for journal title, volume, article number and author order.",
+  "todos": [
+    "Journal version not read; all content and numbers are from arXiv v3 and may differ from the Computers & Graphics version.",
+    "Author order follows Crossref (Iqbal, Karim, Farooq, Khalid, Chen, Zhong, Hua); arXiv v3 order is Iqbal, Karim, Khalid, Farooq, Zhong, Chen, Hua.",
+    "Crossref spells the sixth author 'Zichun Zhang'; arXiv v3 has 'Zichun Zhong' (Wayne State). Used 'Zhong' assuming a metadata typo -- please confirm against the journal PDF.",
+    "Equal contribution (Iqbal, Karim) is marked in arXiv v3; not verified in the journal version.",
+    "arXiv v3 text reports an FID of 20.39 for PSF-4D, but its Table 1 prints 25.39; the post uses the table value.",
+    "Published title capitalization on Crossref is sentence case ('A progressive sampling framework for view-consistent 4D editing'); title-cased here.",
+    "Code repository (SPF-4D) is a work in progress; README so far covers 4DGaussians setup."
+  ]
+}

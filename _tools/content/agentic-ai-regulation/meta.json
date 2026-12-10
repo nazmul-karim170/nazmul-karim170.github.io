@@ -1,0 +1,35 @@
+{
+  "slug": "agentic-ai-regulation",
+  "title": "Evaluating and regulating agentic AI: A study of benchmarks, metrics, and regulation",
+  "authors": [
+    "Azib Farooq",
+    "Shaina Raza",
+    "Nazmul Karim",
+    "Hasan Iqbal",
+    "Athanasios V. Vasilakos",
+    "Christos Emmanouilidis"
+  ],
+  "equal_contribution": [
+    "Azib Farooq",
+    "Shaina Raza"
+  ],
+  "venue_short": "Information Fusion",
+  "venue_full": "Information Fusion, vol. 136, article 104444, Elsevier, December 2026",
+  "year": 2026,
+  "doi": "10.1016/j.inffus.2026.104444",
+  "paper_url": "https://doi.org/10.1016/j.inffus.2026.104444",
+  "arxiv": "",
+  "code_url": "",
+  "project_url": "https://itsazibfarooq.github.io/agenticEvaluation/",
+  "tldr": "A survey of how LLM-based agents are evaluated: it organizes benchmarks and metrics by agent lifecycle stage, proposes a four-stage evaluation framework, and maps evaluation to governance controls under the EU AI Act, NIST AI RMF and ISO/IEC 42001.",
+  "abstract": "Agentic AI represents a new generation of Artificial Intelligence (AI) systems capable of perceiving, reasoning, planning, and acting toward achieving goals with a degree of autonomy. Unlike traditional AI models that merely generate outputs, these systems maintain memory, interact with their environment, and adapt over time. However, evaluating such interactive and evolving behavior remains a significant challenge. While several recent surveys have examined agentic AI architectures, components, and applications, few have systematically reviewed their evaluation, particularly with respect to performance, reliability, and governance across an evolving agentic AI ecosystem. This survey paper addresses that gap by reviewing recent progress in the evaluation and assessment of agentic AI, focusing on three core dimensions: benchmarks, metrics, and governance. We analyze how current evaluation frameworks capture reasoning, planning, collaboration, and ethical alignment across single- and multi-agent systems. Ultimately, this study aims to establish a unified foundation for building trustworthy, auditable, and human-aligned AI agents.",
+  "bibtex": "@article{FAROOQ2026104444,\n  title = {Evaluating and regulating agentic AI: A study of benchmarks, metrics, and regulation},\n  journal = {Information Fusion},\n  volume = {136},\n  pages = {104444},\n  year = {2026},\n  issn = {1566-2535},\n  doi = {10.1016/j.inffus.2026.104444},\n  url = {https://www.sciencedirect.com/science/article/pii/S1566253526003246},\n  author = {Azib Farooq and Shaina Raza and Nazmul Karim and Hasan Iqbal and Athanasios V. Vasilakos and Christos Emmanouilidis}\n}",
+  "source_read": "Full text of the TechRxiv preprint v2 (doi:10.36227/techrxiv.176186841.18883348/v2, posted 6 Nov 2025; PDF via Zenodo record 17580624, 29+ pages incl. Tables 1-7, Figures 1-11). Published abstract via OpenAlex (publisher record); bibliographic data via Crossref and the official project page. The published Information Fusion full text (ScienceDirect) could not be accessed (captcha / 403).",
+  "todos": [
+    "Published version full text not accessible; post content, table/figure/section numbers follow the TechRxiv v2 preprint and must be checked against the Information Fusion version (the published abstract wording differs slightly from the preprint).",
+    "Abstract taken from the publisher abstract as indexed by OpenAlex (trailing 'Project Link' text removed); verify verbatim against ScienceDirect.",
+    "Equal contribution (Farooq, Raza) is marked in the preprint v2 and on the project page; confirm it is also marked in the published version.",
+    "BibTeX assembled from the ScienceDirect-style entry on the official project page (doi field reduced to the bare DOI); DBLP (journals/inffus/FarooqRKIVE26) was not reachable to cross-check.",
+    "The GitHub repository linked from the project page (github.com/itsazibfarooq/agenticEvaluation) was not checked for being an official code/resource release, so code_url is left empty."
+  ]
+}

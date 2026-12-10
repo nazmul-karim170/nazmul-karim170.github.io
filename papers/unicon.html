@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning | Nazmul Karim</title>
+<meta name="description" content="Sample-selection methods for noisy labels tend to keep mostly easy classes. UNICON selects the same fraction of low-divergence samples from every class and adds contrastive learning, which gives large gains at very high noise rates.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html" aria-current="page">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article>
+<div class="kicker">Paper &middot; CVPR 2022</div>
+<h1>UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning</h1>
+<p class="byline"><span class="me">Nazmul Karim</span>, Mamshad Nayeem Rizve, Nazanin Rahnavard, Ajmal Mian, Mubarak Shah</p>
+
+<p class="muted small"><span class="badge">CVPR</span>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022, pp. 9676-9686</p>
+<div class="pub-links"><a href="https://openaccess.thecvf.com/content/CVPR2022/html/Karim_UniCon_Combating_Label_Noise_Through_Uniform_Selection_and_Contrastive_Learning_CVPR_2022_paper.html">paper</a>
+<a href="https://arxiv.org/abs/2203.14542">arXiv</a>
+<a href="https://github.com/nazmul-karim170/UNICON">code</a>
+<a href="../blog/unicon.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> Sample-selection methods for noisy labels tend to keep mostly easy classes. UNICON selects the same fraction of low-divergence samples from every class and adds contrastive learning, which gives large gains at very high noise rates.</div>
+<figure class="teaser"><img src="../assets/img/papers/unicon.jpg" alt="Overview figure from the UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning paper" loading="lazy"><figcaption>Overview figure from the paper.</figcaption></figure>
+<h2>Abstract</h2>
+<p>Supervised deep learning methods require a large repository of annotated data; hence, label noise is inevitable. Training with such noisy data negatively impacts the generalization performance of deep neural networks. To combat label noise, recent state-of-the-art methods employ some sort of sample selection mechanism to select a possibly clean subset of data. Next, an off-the-shelf semi-supervised learning method is used for training where rejected samples are treated as unlabeled data. Our comprehensive analysis shows that current selection methods disproportionately select samples from easy (fast learnable) classes while rejecting those from relatively harder ones. This creates class imbalance in the selected clean set and in turn, deteriorates performance under high label noise. In this work, we propose UNICON, a simple yet effective sample selection method which is robust to high label noise. To address the disproportionate selection of easy and hard samples, we introduce a Jensen-Shannon divergence based uniform selection mechanism which does not require any probabilistic modeling and hyperparameter tuning. We complement our selection method with contrastive learning to further combat the memorization of noisy labels. Extensive experimentation on multiple benchmark datasets demonstrates the effectiveness of UNICON; we obtain an 11.4% improvement over the current state-of-the-art on CIFAR100 dataset with a 90% noise rate. Our code is publicly available.</p>
+<h2>Method at a glance</h2>
+<figure class="diagram">
+  <svg viewBox="0 0 860 270" role="img" aria-labelledby="unicon-dt unicon-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="unicon-dt">UNICON training loop</title>
+    <desc id="unicon-dd">Two networks score every training sample with the Jensen-Shannon divergence between label and averaged prediction; a filter rate derived from these scores selects the same fraction of lowest-divergence samples from each class as the clean set, the rest form the noisy set, and both feed semi-supervised training with an added contrastive loss before the next round of selection.</desc>
+    <defs><marker id="unicon-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="20" y="45" width="130" height="60" rx="6"/>
+    <text class="label" x="85" y="71" text-anchor="middle">Training set</text>
+    <text class="small" x="85" y="90" text-anchor="middle">noisy labels</text>
+    <rect class="box" x="175" y="45" width="140" height="60" rx="6"/>
+    <text class="label" x="245" y="71" text-anchor="middle">Two networks</text>
+    <text class="small" x="245" y="90" text-anchor="middle">averaged softmax pᵢ</text>
+    <rect class="box" x="340" y="45" width="130" height="60" rx="6"/>
+    <text class="label" x="405" y="71" text-anchor="middle">JSD(yᵢ, pᵢ)</text>
+    <text class="small" x="405" y="90" text-anchor="middle">→ filter rate R</text>
+    <rect class="box acc" x="495" y="45" width="170" height="60" rx="6"/>
+    <text class="label" x="580" y="71" text-anchor="middle">Uniform selection</text>
+    <text class="small" x="580" y="90" text-anchor="middle">lowest R in each class</text>
+    <rect class="box" x="695" y="10" width="145" height="50" rx="6"/>
+    <text class="label" x="767" y="32" text-anchor="middle">Clean set</text>
+    <text class="small" x="767" y="49" text-anchor="middle">keeps labels</text>
+    <rect class="box" x="695" y="95" width="145" height="50" rx="6"/>
+    <text class="label" x="767" y="117" text-anchor="middle">Noisy set</text>
+    <text class="small" x="767" y="134" text-anchor="middle">labels dropped</text>
+    <rect class="box acc" x="620" y="195" width="220" height="60" rx="6"/>
+    <text class="label" x="730" y="221" text-anchor="middle">SSL + contrastive</text>
+    <text class="small" x="730" y="240" text-anchor="middle">L_semi + λ_C · L_C</text>
+    <rect class="box" x="360" y="195" width="200" height="60" rx="6"/>
+    <text class="label" x="460" y="221" text-anchor="middle">Update networks</text>
+    <text class="small" x="460" y="240" text-anchor="middle">one at a time</text>
+    <line class="edge" x1="150" y1="75" x2="173" y2="75" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="315" y1="75" x2="338" y2="75" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="470" y1="75" x2="493" y2="75" marker-end="url(#unicon-arr)"/>
+    <path class="edge" d="M665,65 L680,65 L680,35 L693,35" marker-end="url(#unicon-arr)"/>
+    <path class="edge" d="M665,85 L680,85 L680,120 L693,120" marker-end="url(#unicon-arr)"/>
+    <path class="edge" d="M840,35 L852,35 L852,180 L800,180 L800,193" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="740" y1="145" x2="740" y2="193" marker-end="url(#unicon-arr)"/>
+    <line class="edge" x1="620" y1="225" x2="562" y2="225" marker-end="url(#unicon-arr)"/>
+    <path class="edge dashed" d="M360,225 L245,225 L245,107" marker-end="url(#unicon-arr)"/>
+    <text class="small" x="300" y="215" text-anchor="middle">re-select</text>
+  </svg>
+  <figcaption>One round of UNICON. The new parts are the class-uniform selection driven by a JSD-based filter rate, and the contrastive loss added to semi-supervised training. Selection is repeated before each network is trained.</figcaption>
+</figure>
+<p>A longer, plain-language walkthrough of the problem, method, results and limitations is in the <a href="../blog/unicon.html">blog post</a>.</p>
+<h2>BibTeX</h2>
+<pre>@InProceedings{Karim_2022_CVPR_UniCon,
+    author    = {Karim, Nazmul and Rizve, Mamshad Nayeem and Rahnavard, Nazanin and Mian, Ajmal and Shah, Mubarak},
+    title     = {UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning},
+    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+    month     = {June},
+    year      = {2022},
+    pages     = {9676-9686}
+}</pre>
+<p class="small"><a href="../bib/unicon.bib" download>Download .bib</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

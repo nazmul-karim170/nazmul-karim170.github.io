@@ -1,0 +1,92 @@
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Compressed sensing (CS) recovers a sparse signal from far fewer linear measurements than classical sampling requires: we observe y = Φx + n with a short, wide measurement matrix Φ and reconstruct x by ℓ1 minimization. In many applications, such as dynamic MRI, high-speed video and wireless sensor networks, the coefficients are not equally important. Some region of interest (ROI) needs accurate reconstruction, and the rest can tolerate more error. <em>Non-uniform</em> CS exploits this by giving the columns of Φ that correspond to ROI coefficients more sensing energy, while keeping the total energy fixed.</p>
+<p>That only works if we know where the ROI will be when the next measurement is taken. For a time series of signals x₁, x₂, … whose ROI moves, Φ has to be designed for step t+1 before x at step t+1 is seen. If the ROI is predicted wrongly, energy goes to the wrong coefficients and reconstruction can end up worse than with uniform sensing. Earlier adaptive schemes that reuse previous estimates work well only when the ROI changes slowly. We wanted a design rule that keeps working when the signal varies quickly.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>Classical adaptive CS designs measurements for a <em>static</em> signal, and dynamic CS methods for time-varying signals mostly concentrate on the reconstruction step rather than on designing Φ. The Bayesian adaptive non-uniform CS approach from our group (ANCS) uses prior estimates to place sensing energy, but relies on the ROI changing slowly.</p>
+<p>Deep Q-learning provides a tool for sequential decisions of this kind. An agent observes a state, picks an action, and receives a reward. A deep Q-network (DQN) estimates the long-term value of each action, trained from a replay memory of past transitions against a periodically frozen target network, with an ε-greedy policy balancing exploration and exploitation. LSTMs, for their part, are a standard way to learn patterns over long sequences, but they usually need a labeled dataset to train on, which we do not have here.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>RL-NCS frames the design of Φ as a decision problem with two candidate ways of predicting the next ROI and lets a DQN learn which one to trust, step by step.</p>
+<figure class="diagram">
+  <svg viewBox="0 0 860 290" role="img" aria-labelledby="rl-ncs-dt rl-ncs-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="rl-ncs-dt">RL-NCS sensing loop</title>
+    <desc id="rl-ncs-dd">A Q-network agent chooses between reusing the previous region of interest and an LSTM prediction; the predicted region sets a non-uniform measurement matrix; the signal is sensed and recovered by l1 minimization; the region extracted from the recovery gives the next state and a precision-recall reward, stored in replay memory for joint training.</desc>
+    <defs><marker id="rl-ncs-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect x="20" y="110" width="150" height="50" rx="6" class="box acc"/>
+    <text x="95" y="140" text-anchor="middle" class="label">Q-network agent</text>
+    <text x="95" y="100" text-anchor="middle" class="small">ε-greedy choice</text>
+    <rect x="210" y="50" width="190" height="44" rx="6" class="box"/>
+    <text x="305" y="77" text-anchor="middle" class="label">Action I: reuse ROI</text>
+    <rect x="210" y="170" width="190" height="44" rx="6" class="box acc"/>
+    <text x="305" y="197" text-anchor="middle" class="label">Action II: LSTM ROI</text>
+    <text x="305" y="232" text-anchor="middle" class="small">confidence bounds Th_up, Th_low</text>
+    <rect x="440" y="110" width="180" height="50" rx="6" class="box"/>
+    <text x="530" y="140" text-anchor="middle" class="label">Design Φ</text>
+    <text x="530" y="178" text-anchor="middle" class="small">more energy on ROI columns</text>
+    <rect x="660" y="110" width="180" height="50" rx="6" class="box"/>
+    <text x="750" y="140" text-anchor="middle" class="label">Sense + ℓ1 recovery</text>
+    <rect x="640" y="210" width="200" height="44" rx="6" class="box"/>
+    <text x="740" y="237" text-anchor="middle" class="label">Extract ROI: s, reward</text>
+    <line x1="170" y1="125" x2="208" y2="76" class="edge" marker-end="url(#rl-ncs-arr)"/>
+    <line x1="170" y1="145" x2="208" y2="190" class="edge" marker-end="url(#rl-ncs-arr)"/>
+    <line x1="400" y1="72" x2="438" y2="125" class="edge" marker-end="url(#rl-ncs-arr)"/>
+    <line x1="400" y1="192" x2="438" y2="145" class="edge" marker-end="url(#rl-ncs-arr)"/>
+    <line x1="620" y1="135" x2="658" y2="135" class="edge" marker-end="url(#rl-ncs-arr)"/>
+    <line x1="750" y1="160" x2="750" y2="208" class="edge" marker-end="url(#rl-ncs-arr)"/>
+    <path d="M640,248 H95 V162" class="edge dashed" marker-end="url(#rl-ncs-arr)"/>
+    <text x="380" y="272" text-anchor="middle" class="small">transitions go to replay memory; joint DQN + LSTM loss</text>
+  </svg>
+  <figcaption>One time step of RL-NCS. The agent (left) picks how to predict the next ROI, and the environment (right) senses, reconstructs and returns the new state and a reward.</figcaption>
+</figure>
+<h3>State, actions and reward</h3>
+<p>The state is a binary vector marking which coefficients were in the ROI at the current step, extracted from the reconstructed signal (in the canonical-basis experiments the ROI is simply the support). The agent has two actions. <strong>Action I</strong> assumes the ROI does not move and reuses the current one. <strong>Action II</strong> asks an LSTM, which has seen the history of states, for a per-coefficient score, and then applies two confidence bounds (Algorithm 1). A coefficient already in the ROI stays if its score passes a low threshold, and a coefficient outside the ROI joins only if its score passes a higher one. This reflects the observation that most coefficients keep their importance from one step to the next. Either way, the predicted ROI sets the column norms of Φ: ROI columns get more energy, under the constraint ‖Φ‖²_F = N.</p>
+<p>After sensing and ℓ1 recovery, the agent is rewarded with r = α·Precision + (2 − α)·Recall of its predicted ROI against the ROI extracted from the reconstruction. With α &lt; 1, missing a truly important coefficient costs more than including a spurious one, which fits the goal of protecting ROI accuracy.</p>
+<h3>Training the LSTM without a dataset</h3>
+<p>The practical obstacle is that the LSTM needs supervised targets. We get them from the agent's own replay memory: for every stored transition (sₜ, aₜ, sₜ₊₁, rₜ₊₁), the next state sₜ₊₁ is exactly the target the LSTM should have predicted. Both networks are trained with a single joint loss, (1 − λ)·DQN loss + λ·weighted cross-entropy for the LSTM, where λ starts at 1 and is gradually reduced. Early on the LSTM learns the dynamics of the ROI; later only the Q-network keeps tuning its policy (Algorithm 2, Fig. 2). Action I acts as a fallback: if the LSTM fails to learn the pattern, the reward tells the agent to stop relying on it.</p>
+<p>In the experiments the LSTM has 200 hidden units and the Q-network has two hidden layers of 128 and 64 units. The agent is trained for 30,000 steps on length-200 signals.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We test on synthetic time series where each coefficient's value follows a Gauss-Markov process and its ROI membership follows a two-state Markov chain. The transition probability tp₀₁ controls how fast the ROI moves. We report the time-averaged normalized MSE (TNMSE, in dB) of ℓ1 recovery, comparing RL-NCS with uniform sensing (all columns at unit norm). The paper reports its results as plots, so below we quote only the numbers stated in the text and describe the rest qualitatively.</p>
+<table class="results">
+<caption>Quantitative findings as stated in the text of the paper, with the figure each refers to (arXiv v1 / MLSP camera-ready).</caption>
+<thead><tr><th>Setting</th><th>Finding stated in the paper</th><th>Figure</th></tr></thead>
+<tbody>
+<tr><td>Canonical basis, N = 200, M = 60, SNR 20 dB, varying tp₀₁</td><td>RL-NCS outperforms uniform CS up to tp₀₁ ≤ 0.62</td><td>Fig. 3</td></tr>
+<tr><td>Canonical basis, tp₀₁ = 0.02, varying M</td><td>Gain of up to 8.75 dB (for M = 60)</td><td>Fig. 5</td></tr>
+<tr><td>Same setting, target error of −15 dB</td><td>Uniform sampling needs 63% more measurements than RL-NCS</td><td>Fig. 5</td></tr>
+<tr><td>DCT-sparse signals, faulty ROI detection</td><td>Even at a 60% fault rate, RL-NCS reconstructs ROI coefficients better than uniform CS</td><td>Fig. 8</td></tr>
+</tbody>
+</table>
+<p><strong>Rapidly varying signals.</strong> As the ROI changes faster, RL-NCS keeps a clear advantage over uniform CS, up to tp₀₁ ≤ 0.62 (Fig. 3). By contrast, the earlier Bayesian ANCS loses its gains at high transition probabilities. ROI coefficients are reconstructed more accurately than non-ROI coefficients, which is the intended effect of non-uniform energy allocation. A two-layer LSTM improves slightly on a one-layer one (Fig. 3), and the recall curves in Fig. 4 suggest why: it predicts the next ROI more accurately. Fig. 4 also shows the agent choosing the LSTM action more often as signals vary faster, so the learned policy relies on the learning approach exactly where simply reusing the last ROI breaks down.</p>
+<p><strong>Fewer measurements and more noise.</strong> Compared with uniform sensing, RL-NCS lowers the recovery error by up to 8.75 dB (for M = 60), and uniform sensing needs 63% more measurements to reach −15 dB (Fig. 5). The paper also reports that the method stays effective at low input SNR (Fig. 6).</p>
+<p><strong>Signals sparse in the DCT domain.</strong> Here the ROI no longer coincides with the support, and ROI detection is allowed to make errors. RL-NCS gives a significant gain on the ROI coefficients, but it <em>loses</em> to uniform CS on total reconstruction error (Fig. 7). That is the expected price of shifting energy toward the ROI. As the ROI detector's fault rate grows, the agent finds it harder to locate the ROI, yet it still beats uniform CS on ROI coefficients at a 60% fault rate (Fig. 8).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Synthetic evaluation only.</strong> All experiments use simulated signals of length N = 200 with Gauss-Markov amplitudes and Markov-chain ROI dynamics. We did not test on real MRI, video or sensor data, where ROI dynamics may not be Markovian.</li>
+<li><strong>Gains have a range.</strong> In the canonical-basis setting, the advantage over uniform sensing is reported only up to tp₀₁ ≤ 0.62 (Fig. 3). In the DCT setting, total reconstruction error is worse than uniform CS even though ROI error is better (Fig. 7).</li>
+<li><strong>Self-referential ROI.</strong> The state and the reward are computed from the ROI extracted from the agent's own reconstruction, not from ground truth, so persistent recovery errors can feed back into the policy. The fault-rate study (Fig. 8) probes this only partly.</li>
+<li><strong>Small action space and hand-set parameters.</strong> The agent chooses between only two predictors, and quantities such as the ROI/non-ROI energy levels (0.7 and 0.3), the confidence bounds and the reward weight α are fixed by hand.</li>
+<li><strong>Limited baselines.</strong> The main comparison is with uniform CS, plus a qualitative comparison with Bayesian ANCS. We did not benchmark against dynamic-CS reconstruction methods or learned sensing matrices.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<ul>
+<li>Evaluate on real time-varying data, such as dynamic MRI sequences or video, with an application-specific ROI definition.</li>
+<li>Replace the binary choice of action with a richer one, for example letting the agent also choose how much energy goes to the ROI, or a continuous-action policy.</li>
+<li>Combine adaptive measurement design with recovery methods that exploit temporal correlation, rather than independent ℓ1 recovery at each step.</li>
+<li>Make the ROI predictor robust to faulty ROI detection, for example by modelling detection errors explicitly in the state.</li>
+</ul>
+</section>

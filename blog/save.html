@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAVE: Spectral-Shift-Aware Adaptation of Image Diffusion Models for Text-driven Video Editing | Nazmul Karim</title>
+<meta name="description" content="SAVE turns a pre-trained text-to-image diffusion model into a one-shot video editor by fine-tuning only the singular values of its attention query weights, with a regularizer that keeps large singular values close to their original values.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; arXiv preprint, 2023</div>
+<h1>SAVE: Spectral-Shift-Aware Adaptation of Image Diffusion Models for Text-driven Video Editing</h1>
+<p class="byline"><span class="me">Nazmul Karim*</span>, Umar Khalid*, Mohsen Joneidi, Chen Chen, Nazanin Rahnavard</p>
+<p class="small muted">* equal contribution</p>
+<p class="muted small"><span class="badge">arXiv</span>arXiv preprint arXiv:2305.18670</p>
+<div class="pub-links"><a href="https://arxiv.org/abs/2305.18670">paper</a>
+<a href="https://github.com/nazmul-karim170/SAVE">code</a>
+<a href="https://save-textguidedvideoediting.github.io/">project</a>
+<a href="../blog/save.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> SAVE turns a pre-trained text-to-image diffusion model into a one-shot video editor by fine-tuning only the singular values of its attention query weights, with a regularizer that keeps large singular values close to their original values.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>Text-driven video editing asks for something simple to state: take a real video, describe the change you want ("make it comic style", "replace the watermelon with an orange", "turn the black swan white"), and get back a video that follows the new description while keeping the original motion and layout. Doing this well requires a model that understands both what is in each frame and how things move across frames.</p>
+<p>There are two routes to such a model. One is to train a text-to-video (T2V) diffusion model on a very large collection of text-video pairs. Such data is far harder to collect than text-image pairs, and a video model needs more parameters and compute than an image model. The other is to adapt a publicly available text-to-image (T2I) diffusion model to a single input video. That is much cheaper but still slow: one-shot methods such as Tune-A-Video fine-tune millions of parameters per video, and existing methods take roughly half an hour per edit (Table 2).</p>
+<p>This matters in practice: at tens of minutes per clip, applications such as obscuring undesirable content in a stream are hard to deploy. There is also a quality concern. The adapted model has seen exactly one video, so tuning too many parameters risks losing the generalization of the T2I model that makes editing toward a new prompt possible.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>Our starting point is Stable Diffusion, a latent diffusion model. An autoencoder maps each 512×512 frame to a lower-resolution latent; a U-Net with convolutional, self-attention and cross-attention blocks is trained to predict the noise added to these latents, conditioned on a text embedding. At inference, deterministic DDIM sampling turns noise into a clean latent, and DDIM inversion runs the process backwards, mapping a real frame to the noise that would regenerate it. With classifier-free guidance scale s<sub>cfg</sub> = 1 and the source prompt, inversion followed by sampling reconstructs the input; with the edited prompt and a larger guidance scale, the same latents are steered toward the edit.</p>
+<p>To process F frames, one-shot editors "inflate" the image model: 2D kernels become pseudo-3D kernels and self-attention becomes cross-frame attention. Tune-A-Video then fine-tunes the attention query projections on the single video and its caption, which teaches motion and content but still tunes many parameters.</p>
+<p>Low-rank adaptation (LoRA) reduces this cost by adding small trainable matrices beside frozen weights. SAVE instead re-weights the spectrum of the weights that are already there.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>For each attention layer i, we take the singular value decomposition of the pre-trained query weight, W<sup>Q</sup><sub>i</sub> = U<sub>i</sub> Σ<sub>i</sub> V<sub>i</sub><sup>T</sup>, and freeze the singular vectors U<sub>i</sub> and V<sub>i</sub>. The only trainable quantity is a <em>spectral shift</em> δ<sub>i</sub>, one scalar per singular value. The adapted weight is Ŵ<sub>i</sub> = U<sub>i</sub> diag(ReLU(σ<sub>i</sub> + δ<sub>i</sub>)) V<sub>i</sub><sup>T</sup>, and δ is trained with the standard denoising loss on the input video and its source prompt, with keys, values and convolutions frozen (Section 3.2). Because a weight matrix of shape h×w has only min(h, w) singular values, the trainable footprint is tiny: for an example 5×5 convolution with 256 output and 128 input channels, there are 256 singular values to optimize instead of 819,200 weights, a 3200× reduction for that layer (Section 4.2).</p>
+<p>The second ingredient is a <strong>spectral shift regularizer</strong>. We observed that unconstrained optimization tends to make large updates to the largest singular values, which carry the dominant structure of the pre-trained weights. To motivate a remedy, the paper analyses a simple class of "linear spectral generators" and shows (Theorem 1) that the deviation of a generated sample set's n-th singular value from the original is bounded by a quantity that depends on the singular values themselves. Translated to fine-tuning, this suggests that the allowed shift should differ per singular value. We therefore add the penalty L<sub>r</sub>(δ) = Σ<sub>i</sub> δ<sub>i</sub><sup>T</sup> Σ<sub>i</sub> δ<sub>i</sub> to the loss with weight λ = 1e-3 (Section 3.2.1). Large singular values are held close to their pre-trained values, while small ones are free to move and capture fine details of the specific video. Empirically, the model then learns a "fine" rather than "coarse" match between prompt and video content, visible in its cross-attention maps (Figure 8b).</p>
+<p>The third ingredient is the choice of cross-frame attention. We compared full spatio-temporal attention, sparse-causal attention and a simple <em>frame attention</em> in which every frame's query attends to the keys and values of a single anchor frame. Since DDIM-inverted latents already carry temporal information, frame attention combined with cross-attention and a temporal attention layer was sufficient for editing, and it has the lowest attention cost of the variants listed in Table 1.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 850 300" role="img" aria-labelledby="save-dt save-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="save-dt">SAVE adaptation and editing pipeline</title>
+    <desc id="save-dd">A single input video and its prompt fine-tune an inflated Stable Diffusion U-Net by updating only the singular values of the attention query weights under a spectral regularizer; at inference, the DDIM-inverted video is denoised by the adapted model under the edit prompt to produce the edited video.</desc>
+    <defs><marker id="save-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+
+    <rect class="box" x="15" y="40" width="190" height="80" rx="6"/>
+    <text class="label" x="110" y="68" text-anchor="middle">Input video X</text>
+    <text class="small" x="110" y="88" text-anchor="middle">+ source prompt P</text>
+    <text class="small" x="110" y="104" text-anchor="middle">one text-video pair</text>
+
+    <rect class="box" x="225" y="40" width="190" height="80" rx="6"/>
+    <text class="label" x="320" y="68" text-anchor="middle">Inflated T2I U-Net</text>
+    <text class="small" x="320" y="88" text-anchor="middle">pseudo-3D conv, frame +</text>
+    <text class="small" x="320" y="104" text-anchor="middle">cross + temporal attention</text>
+
+    <rect class="box acc" x="435" y="40" width="190" height="80" rx="6"/>
+    <text class="label" x="530" y="68" text-anchor="middle">Spectral shift on W^Q</text>
+    <text class="small" x="530" y="88" text-anchor="middle">U·diag(ReLU(σ+δ))·Vᵀ</text>
+    <text class="small" x="530" y="104" text-anchor="middle">U, V frozen; train δ only</text>
+
+    <rect class="box acc" x="645" y="40" width="190" height="80" rx="6"/>
+    <text class="label" x="740" y="68" text-anchor="middle">Regularized loss</text>
+    <text class="small" x="740" y="88" text-anchor="middle">denoising + λ·Σ δᵢᵀΣᵢδᵢ</text>
+    <text class="small" x="740" y="104" text-anchor="middle">λ = 1e-3</text>
+
+    <line class="edge" x1="205" y1="80" x2="225" y2="80" marker-end="url(#save-arr)"/>
+    <line class="edge" x1="415" y1="80" x2="435" y2="80" marker-end="url(#save-arr)"/>
+    <line class="edge" x1="625" y1="80" x2="645" y2="80" marker-end="url(#save-arr)"/>
+    <path class="edge dashed" d="M740,40 L740,22 L530,22 L530,40" marker-end="url(#save-arr)"/>
+    <text class="small" x="635" y="16" text-anchor="middle">update δ</text>
+
+    <rect class="box" x="15" y="180" width="190" height="70" rx="6"/>
+    <text class="label" x="110" y="208" text-anchor="middle">DDIM inversion</text>
+    <text class="small" x="110" y="228" text-anchor="middle">X → noisy latents</text>
+
+    <rect class="box" x="225" y="180" width="190" height="70" rx="6"/>
+    <text class="label" x="320" y="208" text-anchor="middle">Edit prompt P*</text>
+    <text class="small" x="320" y="228" text-anchor="middle">classifier-free guidance</text>
+
+    <rect class="box" x="435" y="180" width="190" height="70" rx="6"/>
+    <text class="label" x="530" y="208" text-anchor="middle">Adapted T2V model</text>
+    <text class="small" x="530" y="228" text-anchor="middle">DDIM sampling with δ</text>
+
+    <rect class="box" x="645" y="180" width="190" height="70" rx="6"/>
+    <text class="label" x="740" y="208" text-anchor="middle">Edited video X*</text>
+    <text class="small" x="740" y="228" text-anchor="middle">style, object, attributes</text>
+
+    <path class="edge dashed" d="M530,120 L530,180" marker-end="url(#save-arr)"/>
+    <text class="small" x="540" y="155">learned δ</text>
+    <line class="edge" x1="415" y1="215" x2="435" y2="215" marker-end="url(#save-arr)"/>
+    <line class="edge" x1="625" y1="215" x2="645" y2="215" marker-end="url(#save-arr)"/>
+    <path class="edge" d="M110,250 L110,280 L500,280 L500,250" marker-end="url(#save-arr)"/>
+    <text class="small" x="305" y="274" text-anchor="middle">inverted latents</text>
+  </svg>
+  <figcaption>Top: one-shot adaptation, where only the singular values of the attention query weights move, under a penalty that is stronger for large singular values. Bottom: editing, where the inverted input is denoised by the adapted model under the edit prompt.</figcaption>
+</figure>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We evaluate on 42 videos from DAVIS, captioned with an off-the-shelf captioning model, and 50 manually designed edit prompts covering style transfer, object replacement and local attribute editing (Section 4.3). Two CLIP-based scores are reported. Frame consistency is the average cosine similarity between CLIP image embeddings of all pairs of output frames. Textual alignment is the average CLIP score between output frames and the edit prompt. Fine-tuning SAVE on one video takes about 3 minutes and sampling about 20 seconds on an NVIDIA 3090 (Section 4.1).</p>
+
+<div class="table-scroll"><table class="results">
+<caption>Quantitative comparison (CLIP scores, higher is better; edit time per video). Source: Table 2 of the paper (arXiv v2).</caption>
+<thead>
+<tr><th>Method</th><th>Frame consistency</th><th>Textual alignment</th><th>Avg edit time</th></tr>
+</thead>
+<tbody>
+<tr><td>CogVideo</td><td>91.25</td><td>24.40</td><td>N/A</td></tr>
+<tr><td>Text2LIVE</td><td>92.66</td><td>26.75</td><td>35 mins.</td></tr>
+<tr><td>TAV</td><td>93.89</td><td>28.86</td><td>28 mins.</td></tr>
+<tr><td>Video-P2P</td><td>94.58</td><td>29.15</td><td>30 mins.</td></tr>
+<tr><td>TAV (LoRA)</td><td>93.52</td><td>28.46</td><td>17 mins.</td></tr>
+<tr><td>SAVE w/o Regularizer</td><td>90.35</td><td>26.15</td><td>3 mins</td></tr>
+<tr><td><strong>SAVE (Ours)</strong></td><td><strong>94.81</strong></td><td><strong>29.30</strong></td><td><strong>3 mins.</strong></td></tr>
+</tbody>
+</table></div>
+
+<p>Three things stand out in Table 2. First, SAVE has the highest frame consistency (94.81) and textual alignment (29.30) among the compared methods while bringing per-video edit time down to 3 minutes, against 28 minutes for Tune-A-Video and 30 minutes for Video-P2P (Table 2). Second, the regularizer is essential: without it, the same spectral-shift tuning drops to 90.35 frame consistency and 26.15 textual alignment, below every baseline except on the time axis (Table 2). Shifting singular values freely is fast but not, on its own, a good adaptation scheme. Third, replacing full query fine-tuning in Tune-A-Video with LoRA reduces edit time to 17 minutes but slightly lowers both scores relative to TAV (93.52 and 28.46, Table 2). We attribute SAVE's advantage over LoRA to reusing the full pre-trained weight matrices instead of adding new low-rank branches: storage per adapted matrix is O(min(h, w)) for SAVE versus O(h + w) for rank-1 LoRA (Section 4.3).</p>
+
+<div class="table-scroll"><table class="results">
+<caption>Attention cost per U-Net block, with Attention<sub>c</sub> = 4 × B′ × F × H × W, B′ = batch size × number of heads, F frames, H×W spatial size. Source: Table 1 of the paper (arXiv v2).</caption>
+<thead>
+<tr><th>Attention mechanism</th><th>Attention FLOPs / U-Net block</th></tr>
+</thead>
+<tbody>
+<tr><td>Spatio-temporal</td><td>Attention<sub>c</sub> × F × H</td></tr>
+<tr><td>Sparse-causal + Temporal</td><td>Attention<sub>c</sub> × [F + 2H]</td></tr>
+<tr><td>Frame + Temporal</td><td>Attention<sub>c</sub> × [F + H]</td></tr>
+</tbody>
+</table></div>
+
+<p>Qualitatively, SAVE handles style transfer (a rabbit eating watermelon rendered in comic style), object replacement (watermelon to orange, Jeep to Porsche) and local attribute edits on people, such as changing clothing or facial attributes for privacy (Figures 4 and 5). In the swan comparison (Figure 7), Text2LIVE could not turn a black swan white and Tune-A-Video altered the whole scene, while SAVE confined the change to the swan; Text2LIVE also failed to change the Jeep's shape (Figure 8c). For edits that change several attributes at once, we use a larger regularizer weight λ = 5e-2, a lower learning rate, longer training and s<sub>cfg</sub> = 25 instead of 10 (Section 4.2, Figure 6). In the attention ablation, sparse-causal attention distorted a fast-moving horse in later frames, while frame plus temporal attention matched full spatio-temporal attention (Section 4.3, Figure 8a).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Still per-video fine-tuning.</strong> SAVE shortens adaptation to minutes but each new video still needs its own training run, which zero-shot editors avoid.</li>
+<li><strong>Long and irregular videos.</strong> In the supplementary discussion we note that SAVE struggles when the video is long or contains an irregular sequence of actions; the main experiments use short clips of uniformly sampled frames.</li>
+<li><strong>Evaluation scope.</strong> The quantitative comparison uses 42 DAVIS videos, 50 hand-written prompts and two automatic CLIP scores. CLIP similarity is an imperfect proxy for edit quality and temporal faithfulness, and Table 2 reports single numbers without variance across runs or prompts.</li>
+<li><strong>Theory as motivation.</strong> Theorem 1 is derived for a linear spectral generator. It motivates the form of the regularizer, but it does not prove that the regularizer is optimal for a deep, nonlinear diffusion U-Net; the empirical ablation in Table 2 is the stronger evidence.</li>
+<li><strong>What is adapted.</strong> Following Tune-A-Video, only the query projections are adapted, and singular vectors are frozen. Changes that need new weight subspaces, not re-weighted ones, cannot be expressed, and, as the paper notes, LoRA may be more flexible when one model must learn several concepts or videos.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>For longer and less regular videos, the supplementary discussion points to temporal upsampling, additional temporal layers or autoregressive generation of scene segments. A short spectral-shift adaptation could also be paired with zero-shot editing pipelines, supplying the motion-specific knowledge that training-free editors lack at a similar cost. Other open questions are whether the per-singular-value regularizer helps when key, value and convolution weights are also shifted, and how it transfers to newer video diffusion backbones. A broader evaluation, with human preference studies, temporal metrics beyond CLIP and reported variance, would clarify where spectral adaptation helps and where it does not.</p>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@misc{karim2023savespectralshiftawareadaptationimage,
+      title={SAVE: Spectral-Shift-Aware Adaptation of Image Diffusion Models for Text-driven Video Editing}, 
+      author={Nazmul Karim and Umar Khalid and Mohsen Joneidi and Chen Chen and Nazanin Rahnavard},
+      year={2023},
+      eprint={2305.18670},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2305.18670}, 
+}</pre>
+</section>
+<p class="small"><a href="../papers/save.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

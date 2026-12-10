@@ -1,0 +1,31 @@
+{
+  "slug": "free-editor",
+  "title": "Free-Editor: Zero-Shot Text-Driven 3D Scene Editing",
+  "authors": [
+    "Nazmul Karim",
+    "Hasan Iqbal",
+    "Umar Khalid",
+    "Chen Chen",
+    "Jing Hua"
+  ],
+  "equal_contribution": [
+    "Nazmul Karim",
+    "Hasan Iqbal",
+    "Umar Khalid"
+  ],
+  "venue_short": "ECCV 2024",
+  "venue_full": "Computer Vision – ECCV 2024: 18th European Conference, Milan, Italy, September 29–October 4, 2024, Proceedings, Part LXXX, Lecture Notes in Computer Science, pp. 436–453, Springer",
+  "year": 2024,
+  "doi": "10.1007/978-3-031-72989-8_25",
+  "paper_url": "https://doi.org/10.1007/978-3-031-72989-8_25",
+  "arxiv": "2312.13663",
+  "code_url": "https://github.com/nazmul-karim170/Free-Editor",
+  "project_url": "https://free-editor.github.io/",
+  "tldr": "Free-Editor edits a whole NeRF scene from a single text-edited view: a generalizable NeRF with an Edit Transformer propagates the edit to novel views without per-scene retraining, cutting edit time to minutes.",
+  "abstract": "Text-to-Image (T2I) diffusion models have recently gained traction for their versatility and user-friendliness in 2D content generation and editing. However, training a diffusion model specifically for 3D scene editing is challenging due to the scarcity of large-scale datasets. Currently, editing 3D scenes necessitates either retraining the model to accommodate various 3D edits or developing specific methods tailored to each unique editing type. Moreover, state-of-the-art (SOTA) techniques require multiple synchronized edited images from the same scene to enable effective scene editing. Given the current limitations of T2I models, achieving consistent editing effects across multiple images remains difficult, leading to multi-view inconsistency in editing. This inconsistency undermines the performance of 3D scene editing when these images are utilized. In this study, we introduce a novel, training-free 3D scene editing technique called Free-Editor, which enables users to edit 3D scenes without the need for model retraining during the testing phase. Our method effectively addresses the issue of multi-view style inconsistency found in state-of-the-art (SOTA) methods through the implementation of a single-view editing scheme. Specifically, we demonstrate that editing a particular 3D scene can be achieved by modifying only a single view. To facilitate this, we present an Edit Transformer that ensures intra-view consistency and inter-view style transfer using self-view and cross-view attention mechanisms, respectively. By eliminating the need for model retraining and multi-view editing, our approach significantly reduces editing time and memory resource requirements, achieving runtimes approximately 20 times faster than SOTA methods. We have performed extensive experiments on various benchmark datasets, showcasing the diverse editing capabilities of our proposed technique.",
+  "bibtex": "@inproceedings{karim2024freeeditor,\n  title     = {Free-Editor: Zero-Shot Text-Driven 3D Scene Editing},\n  author    = {Karim, Nazmul and Iqbal, Hasan and Khalid, Umar and Chen, Chen and Hua, Jing},\n  booktitle = {Computer Vision -- ECCV 2024},\n  series    = {Lecture Notes in Computer Science},\n  pages     = {436--453},\n  publisher = {Springer Nature Switzerland},\n  year      = {2024},\n  isbn      = {9783031729898},\n  doi       = {10.1007/978-3-031-72989-8_25}\n}",
+  "source_read": "arXiv:2312.13663v2 LaTeX source (camera-ready ECCV text, main paper; table numbers follow float order in the source); arXiv abs page for abstract; Crossref / doi.org metadata for published authors, pages and BibTeX (Springer landing page blocked automated access).",
+  "todos": [
+    "LNCS volume number not included in BibTeX (Springer page and DBLP blocked automated access; Crossref gives only 'Part LXXX')."
+  ]
+}

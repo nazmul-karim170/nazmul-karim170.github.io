@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection | Nazmul Karim</title>
+<meta name="description" content="RODD detects out-of-distribution inputs without seeing any OOD data. Adversarial contrastive pre-training and fixed orthogonal class directions make each class nearly one-dimensional, and a test sample is scored by its angle to the nearest class singular vector.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article class="post">
+<div class="kicker">Research note &middot; CVPR 2022 Workshops</div>
+<h1>RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection</h1>
+<p class="byline">Umar Khalid, Ashkan Esmaeili, <span class="me">Nazmul Karim</span>, Nazanin Rahnavard</p>
+
+<p class="muted small"><span class="badge">CVPRW</span>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops, 2022 (The Art of Robustness Workshop), pp. 164-171</p>
+<div class="pub-links"><a href="https://openaccess.thecvf.com/content/CVPR2022W/ArtOfRobust/html/Khalid_RODD_A_Self-Supervised_Approach_for_Robust_Out-of-Distribution_Detection_CVPRW_2022_paper.html">paper</a>
+<a href="https://arxiv.org/abs/2204.02553">arXiv</a>
+<a href="https://github.com/umarkhalidAI/RODD">code</a>
+<a href="../blog/rodd.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> RODD detects out-of-distribution inputs without seeing any OOD data. Adversarial contrastive pre-training and fixed orthogonal class directions make each class nearly one-dimensional, and a test sample is scored by its angle to the nearest class singular vector.</div>
+<nav class="toc" aria-label="Sections"><a href="#problem">The problem and why it matters</a> &middot; <a href="#background">Background</a> &middot; <a href="#idea">The key idea</a> &middot; <a href="#results">Main results</a> &middot; <a href="#limitations">Limitations</a> &middot; <a href="#future">Future work</a> &middot; <a href="#bibtex">BibTeX</a></nav>
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>A classifier deployed in the real world will meet inputs from none of the classes it was trained on. Medical imaging and autonomous driving are typical examples. A standard network still assigns these <em>out-of-distribution</em> (OOD) inputs to one of its known classes, often with high confidence. An OOD detector should give the model a way to say "this input is not like anything I was trained on" and reject it.</p>
+<p>Many strong OOD detectors at the time used OOD data during training. Outlier Exposure, for instance, regularises the model on an auxiliary outlier set, and other methods tune hyperparameters on OOD samples. In deployment we don't know in advance what the OOD inputs will look like, so a detector tuned to one OOD set can fail on another. Methods that avoid OOD data have their own problems. Those based on reconstruction or on synthesising outliers tend to degrade on larger datasets. Most were also evaluated only on clean inputs, even though deployed models see blurred, noisy or compressed images all the time. In RODD (Robust Out-of-Distribution Detection) we aimed for a detector that needs no OOD data at any stage and that holds up when inputs are corrupted.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>RODD builds on the idea of a <em>union of one-dimensional embeddings</em>, used in earlier feature-space OOD work (FS in our tables). The idea is to train the network so that the features of each in-distribution (ID) class lie close to a single direction, with different classes along roughly orthogonal directions. A class can then be summarised by one vector, the first singular vector of its feature matrix. A test sample whose feature is far in angle from every class vector falls into the large empty space between classes and is flagged as OOD.</p>
+<p>How well this works depends on how compact each class is in feature space. Self-supervised contrastive learning gives a good starting point. It pulls augmented views of the same image together and pushes other images away, which tends to produce tight, well-separated clusters. Adversarial contrastive learning, which uses adversarial perturbations as an extra augmentation, has also been shown to make the downstream fine-tuned model more robust. We combine these two lines of work.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>RODD has four steps (Fig. 1 of the paper).</p>
+<p><strong>(a) Self-supervised adversarial contrastive pre-training.</strong> We pre-train the encoder (WideResNet-40-2) on ID images with a contrastive loss, using adversarial examples as a form of data augmentation. No labels and no OOD data are used.</p>
+<p><strong>(b) Fine-tuning with uni-dimensional class embeddings.</strong> We replace the usual final layer with a fixed weight matrix W whose columns are initialised to be orthonormal and then frozen. Logits are cosine similarities between the normalised feature and each column of W, scaled by a learned <em>sharpening</em> function G(F) = σ(BN(W<sub>g</sub><sup>T</sup>F)). The sharpening compensates for the confidence lost by confining each class to one direction. The encoder is not frozen after pre-training. It is fine-tuned with cross-entropy, so the contrastive features serve as a warm start and are rotated to align with their class's column of W.</p>
+<p><strong>(c) Class vectors by SVD.</strong> After training, we stack the training features of each class and take the first singular vector U<sub>l</sub> of each class's feature matrix.</p>
+<p><strong>(d) Scoring.</strong> For a test sample with feature F<sub>t</sub>, the uncertainty score is the smallest angle to any class vector: δ<sub>t</sub> = min<sub>l</sub> arccos(F<sub>t</sub><sup>T</sup>U<sub>l</sub> / ‖F<sub>t</sub>‖). Samples with a score above a threshold δ<sup>Th</sup>, set from training data, are rejected as OOD. In our implementation the probability p(δ<sub>t</sub> ≤ δ<sup>Th</sup>) is estimated by Monte Carlo sampling, with 50 samples drawn per test input.</p>
+<figure class="diagram">
+  <svg viewBox="0 0 860 250" role="img" aria-labelledby="rodd-dt rodd-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="rodd-dt">RODD training and detection</title>
+    <desc id="rodd-dd">In-distribution images are used for adversarial contrastive pre-training, then the encoder is fine-tuned against a frozen orthonormal classifier with a sharpening layer, and the first singular vector of each class's features is computed; at test time the encoder feature of a new sample is compared by angle with these class vectors and thresholded to decide ID or OOD.</desc>
+    <defs><marker id="rodd-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <text class="small" x="20" y="22">Training (ID data only)</text>
+    <rect class="box" x="20" y="35" width="130" height="60" rx="6"/>
+    <text class="label" x="85" y="61" text-anchor="middle">ID images</text>
+    <text class="small" x="85" y="80" text-anchor="middle">labels used in (b)</text>
+    <rect class="box acc" x="175" y="35" width="200" height="60" rx="6"/>
+    <text class="label" x="275" y="61" text-anchor="middle">(a) Contrastive pre-train</text>
+    <text class="small" x="275" y="80" text-anchor="middle">adversarial augmentation</text>
+    <rect class="box acc" x="400" y="35" width="200" height="60" rx="6"/>
+    <text class="label" x="500" y="61" text-anchor="middle">(b) Fine-tune encoder</text>
+    <text class="small" x="500" y="80" text-anchor="middle">frozen orthonormal W + G(F)</text>
+    <rect class="box" x="625" y="35" width="215" height="60" rx="6"/>
+    <text class="label" x="732" y="61" text-anchor="middle">(c) Per-class SVD</text>
+    <text class="small" x="732" y="80" text-anchor="middle">first singular vector Uₗ</text>
+    <text class="small" x="20" y="142">Test time</text>
+    <rect class="box" x="20" y="155" width="130" height="60" rx="6"/>
+    <text class="label" x="85" y="181" text-anchor="middle">Test sample t</text>
+    <text class="small" x="85" y="200" text-anchor="middle">ID or OOD</text>
+    <rect class="box" x="175" y="155" width="200" height="60" rx="6"/>
+    <text class="label" x="275" y="181" text-anchor="middle">Encoder feature Fₜ</text>
+    <text class="small" x="275" y="200" text-anchor="middle">trained in (a)+(b)</text>
+    <rect class="box" x="400" y="155" width="200" height="60" rx="6"/>
+    <text class="label" x="500" y="181" text-anchor="middle">(d) Angle score δₜ</text>
+    <text class="small" x="500" y="200" text-anchor="middle">min arccos to any Uₗ</text>
+    <rect class="box" x="625" y="155" width="215" height="60" rx="6"/>
+    <text class="label" x="732" y="181" text-anchor="middle">Threshold δ_Th</text>
+    <text class="small" x="732" y="200" text-anchor="middle">accept as ID / reject as OOD</text>
+    <line class="edge" x1="150" y1="65" x2="173" y2="65" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="375" y1="65" x2="398" y2="65" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="600" y1="65" x2="623" y2="65" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="150" y1="185" x2="173" y2="185" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="375" y1="185" x2="398" y2="185" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="600" y1="185" x2="623" y2="185" marker-end="url(#rodd-arr)"/>
+    <path class="edge dashed" d="M450,95 L450,125 L300,125 L300,153" marker-end="url(#rodd-arr)"/>
+    <path class="edge dashed" d="M732,95 L732,125 L560,125 L560,153" marker-end="url(#rodd-arr)"/>
+  </svg>
+  <figcaption>RODD uses only in-distribution data. Contrastive pre-training followed by fine-tuning against fixed orthogonal class directions makes each class nearly one-dimensional. At test time, the angle to the nearest class singular vector is the OOD score.</figcaption>
+</figure>
+<p>We also give a theoretical argument for why contrastive pre-training helps. We model contrastive learning as a low-rank factorisation of the augmentation-graph adjacency matrix, and use a least-squares surrogate for the cross-entropy term. Under assumptions that samples within a class are similar and samples across classes are dissimilar, we show that for a small enough weight μ on the supervised term, the solution inherits a dominant first singular value for each class. This is exactly what the one-vector-per-class score relies on.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>CIFAR-10 and CIFAR-100 are the ID datasets. The seven OOD test sets are SVHN, iSUN, LSUN-resize, TinyImageNet-crop (TINc), TinyImageNet-resize, Places and Textures. We report FPR95 (false-positive rate at 95% true-positive rate, lower is better) and AUROC. The baselines are MSP, ODIN, Mahalanobis, Energy, Outlier Exposure (OE), VOS and FS.</p>
+<div class="table-scroll"><table class="results">
+<caption>FPR95 (%, lower is better) with CIFAR-10 as ID, on five of the seven OOD sets. Source: Table 1 of the paper (arXiv v3).</caption>
+<thead><tr><th>Method</th><th>SVHN</th><th>iSUN</th><th>TINc</th><th>Places</th><th>Textures</th></tr></thead>
+<tbody>
+<tr><td>MSP</td><td>48.49</td><td>56.03</td><td>53.15</td><td>59.48</td><td>59.28</td></tr>
+<tr><td>Energy</td><td>35.59</td><td>33.68</td><td>35.69</td><td>40.14</td><td>52.79</td></tr>
+<tr><td>OE</td><td>4.36</td><td>6.32</td><td>13.45</td><td>19.07</td><td>12.94</td></tr>
+<tr><td>VOS</td><td>8.65</td><td>7.56</td><td>11.76</td><td>37.61</td><td>47.09</td></tr>
+<tr><td>FS</td><td>24.71</td><td>17.41</td><td>12.45</td><td>11.56</td><td>5.55</td></tr>
+<tr><td>RODD</td><td><strong>1.82</strong></td><td><strong>4.07</strong></td><td><strong>10.29</strong></td><td><strong>9.59</strong></td><td><strong>3.87</strong></td></tr>
+</tbody>
+</table></div>
+<p>With CIFAR-10 as ID, RODD has the lowest FPR95 and highest AUROC on all seven OOD sets, for example 1.82% FPR95 and 99.63% AUROC on SVHN (Table 1). This includes OE, which trains on auxiliary outlier data. The paper reports an FPR95 improvement of 21.66% over VOS on CIFAR-10 (Sec. 3.3, Table 1).</p>
+<div class="table-scroll"><table class="results">
+<caption>FPR95 (%, lower is better) with CIFAR-100 as ID; bold follows the paper's own marking. Source: Table 2 of the paper (arXiv v3).</caption>
+<thead><tr><th>Method</th><th>SVHN</th><th>iSUN</th><th>TINc</th><th>Places</th><th>Textures</th></tr></thead>
+<tbody>
+<tr><td>MSP</td><td>84.59</td><td>82.80</td><td>69.82</td><td>82.84</td><td>83.29</td></tr>
+<tr><td>Mahalanobis</td><td>57.52</td><td>26.10</td><td>43.45</td><td>88.83</td><td>39.39</td></tr>
+<tr><td>Energy</td><td>85.52</td><td>81.04</td><td>68.85</td><td>40.14</td><td>52.79</td></tr>
+<tr><td>VOS</td><td>65.56</td><td>74.65</td><td>47.16</td><td>84.45</td><td>82.43</td></tr>
+<tr><td>FS</td><td>22.75</td><td>45.45</td><td><strong>11.76</strong></td><td>47.61</td><td>47.09</td></tr>
+<tr><td>RODD</td><td><strong>19.89</strong></td><td>39.79</td><td>44.42</td><td><strong>41.72</strong></td><td><strong>24.64</strong></td></tr>
+</tbody>
+</table></div>
+<p>CIFAR-100 is harder for every method. RODD is bolded as best on six of the seven OOD sets. The exception is TinyImageNet-crop, where FS reaches 11.76% FPR95 against our 44.42% (Table 2). The paper bolds RODD in some columns where a baseline has a lower FPR95: Mahalanobis on iSUN (26.10% vs. 39.79%) and LSUN-resize (21.23% vs. 36.61%), and Energy on Places (40.14% vs. 41.72%) (Table 2). The abstract summarises the CIFAR-100 result as a 26.97% lower FPR95 than prior state of the art (abstract, Table 2).</p>
+<div class="table-scroll"><table class="results">
+<caption>OOD detection on CIFAR-100 with corrupted ID test images (averaged over the 7 OOD sets); a subset of the 14 corruption types. Source: Table 3 of the paper (arXiv v3).</caption>
+<thead><tr><th>Metric / method</th><th>Clean</th><th>Gauss</th><th>Motion</th><th>Fog</th><th>JPEG</th></tr></thead>
+<tbody>
+<tr><td>FPR95 ↓ VOS</td><td>66.79</td><td>72.55</td><td>83.62</td><td>83.84</td><td>89.25</td></tr>
+<tr><td>FPR95 ↓ RODD</td><td><strong>39.76</strong></td><td><strong>67.91</strong></td><td><strong>71.81</strong></td><td><strong>52.23</strong></td><td><strong>66.47</strong></td></tr>
+<tr><td>AUROC ↑ VOS</td><td>81.9</td><td>74.26</td><td>69.83</td><td>68.50</td><td>62.38</td></tr>
+<tr><td>AUROC ↑ RODD</td><td><strong>88.1</strong></td><td><strong>77.18</strong></td><td><strong>74.64</strong></td><td><strong>83.85</strong></td><td><strong>78.19</strong></td></tr>
+</tbody>
+</table></div>
+<p>For robustness, we first corrupt the OOD sets with the 14 common corruptions at five severity levels. The mean detection error is 0% for both CIFAR-10 and CIFAR-100, since the corruptions push OOD features further from the ID class directions (Sec. 4, Fig. 2). When the ID test images are corrupted instead, RODD keeps a clear margin over VOS across all corruption types (Table 3). Classification accuracy is barely affected by the OOD machinery. Clean accuracy is 94.45% versus 94.52% for the baseline WideResNet on CIFAR-10, and 72.20% versus 72.35% on CIFAR-100, and accuracy improves on most corruption types (Table 4).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Small-scale benchmarks.</strong> All experiments use CIFAR-10 and CIFAR-100 as ID data and one backbone (WideResNet-40-2). We did not test whether one singular vector per class is still a good summary for ImageNet-scale label spaces or fine-grained classes.</li>
+<li><strong>Uneven results on CIFAR-100.</strong> RODD is clearly worse than FS on TinyImageNet-crop, and in the same table Mahalanobis has lower FPR95 on iSUN and LSUN-resize and Energy on Places (Table 2). Near-OOD inputs that share low-level statistics with the ID data remain hard.</li>
+<li><strong>Theory under simplifying assumptions.</strong> The analysis replaces cross-entropy with a least-squares surrogate, assumes a block-diagonal augmentation graph (well-separated classes), and only guarantees the result for a sufficiently small weight on the supervised term. It does not give the μ to use in practice.</li>
+<li><strong>Inference cost and supervision.</strong> Monte Carlo estimation with 50 samples per test input adds cost at test time. The fine-tuning stage needs labelled ID data, and adversarial contrastive pre-training is more expensive than standard training.</li>
+<li><strong>Accuracy trade-off.</strong> Clean accuracy drops slightly, and a few corruption types (for example contrast) lose accuracy relative to the baseline (Table 4).</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<ul>
+<li>Evaluate the one-dimensional-subspace score on larger and more fine-grained ID datasets and on other backbones, including transformer encoders.</li>
+<li>Study near-OOD cases such as TinyImageNet-crop, where class-direction scores lag behind other detectors. One option is to keep more than one singular vector for classes whose features are less compact.</li>
+<li>Replace Monte Carlo sampling with a deterministic score where possible, to reduce cost at test time.</li>
+<li>Tighten the theory: characterise μ in terms of quantities that can be measured, and relax the assumption of well-separated classes.</li>
+</ul>
+</section>
+
+<section id="bibtex"><h2>BibTeX</h2>
+<pre>@InProceedings{Khalid_2022_CVPR,
+    author    = {Khalid, Umar and Esmaeili, Ashkan and Karim, Nazmul and Rahnavard, Nazanin},
+    title     = {RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection},
+    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops},
+    month     = {June},
+    year      = {2022},
+    pages     = {164-171}
+}</pre>
+</section>
+<p class="small"><a href="../papers/rodd.html">&larr; Paper page</a> &middot; <a href="index.html">All posts</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

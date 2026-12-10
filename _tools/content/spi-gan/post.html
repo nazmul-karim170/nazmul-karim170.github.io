@@ -1,0 +1,120 @@
+<section id="problem">
+<h2>The problem and why it matters</h2>
+<p>A single-pixel camera replaces a megapixel sensor with one photodetector and a spatial light modulator, usually a digital micro-mirror device (DMD). The DMD projects a sequence of binary patterns onto the scene, and for each pattern the photodiode records one number: the total light reflected through it. This design is useful where array sensors are expensive or unavailable, for example in infrared and other non-visible bands, lidar-style sensing, and imaging through turbulence.</p>
+<p>The cost is time. Each pattern gives one measurement, so acquisition time grows linearly with the number of patterns. To make single-pixel imaging fast enough for video, we have to reconstruct a good image from far fewer measurements than pixels, at sampling rates of 5–30%. Classical reconstruction methods produce poor images in this regime and are slow because they are iterative. The deep-learning methods available when we wrote this paper (GIDL, DLGI, Deepghost) were faster, but they were shallow, trained with a plain MSE loss, and tended to give blurry images that did not generalize beyond their training data.</p>
+</section>
+
+<section id="background">
+<h2>Background</h2>
+<p>Single-pixel imaging is an instance of compressive sensing. We write the image as x ∈ ℝ<sup>N</sup> with N = W×H pixels. The K measurements are y = Φx + q, where Φ is a K×N matrix of normalized binary patterns, q is measurement noise, and K ≪ N. The sampling rate is K/N. We use 64×64 images (N = 4096), so a 5% sampling rate means K/N = 0.05.</p>
+<p>Classical solvers fall into two groups. Iterative methods, such as conjugate gradient descent (CGD), alternating projection (AP) and ℓ1 sparse recovery, treat reconstruction as an optimization problem. Correlation methods such as differential ghost imaging are fast but noisy. A cheaper option than either is the minimum-ℓ2-norm solution of Θs = y. It has a closed form, ŝ = (ΘᵀΘ)⁻¹Θᵀy, and can be computed in one shot, but the resulting image x̂<sub>noisy</sub> is heavily degraded because ŝ is not sparse. Our approach keeps this fast closed-form step and trains a network to turn its output into a clean image.</p>
+</section>
+
+<section id="idea">
+<h2>The key idea</h2>
+<p>SPI-GAN treats reconstruction as conditional image generation. The generator receives the fast ℓ2 reconstruction x̂<sub>noisy</sub> and produces the final image x̂. A discriminator, used only during training, learns to tell x̂ from real images. Three design choices matter.</p>
+<ul>
+<li><strong>A deep residual generator.</strong> The generator has 17 convolutional blocks, 14 of them residual, with batch normalization and parametric ReLU. Skip connections let us train a much deeper network than earlier single-pixel models. In our ablation, residual learning added roughly 0.6 dB PSNR and 0.025 SSIM at a 30% sampling rate (Figure 9).</li>
+<li><strong>More than MSE.</strong> The generator loss is l<sup>rec</sup> = l<sub>MSE</sub> + λ<sub>sim</sub>·l<sub>sim</sub> + λ<sub>adv</sub>·l<sub>adv</sub>. The perceptual term l<sub>sim</sub> compares deep VGG-19 features (we use layer k = 11) of the reconstruction and the ground truth. The adversarial term pushes outputs towards the manifold of natural images. We set λ<sub>sim</sub> = 6e−3 and λ<sub>adv</sub> = 1e−3, so MSE remains the main objective, and the other two terms recover high-frequency detail that MSE alone smooths away.</li>
+<li><strong>A VGG-style discriminator</strong> trained with binary cross-entropy, labelling real images 1 and reconstructions 0. It is discarded at test time, so inference costs one closed-form solve plus one generator forward pass.</li>
+</ul>
+<figure class="diagram">
+  <svg viewBox="0 0 860 235" role="img" aria-labelledby="spi-gan-dt spi-gan-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="spi-gan-dt">SPI-GAN acquisition and reconstruction pipeline</title>
+    <desc id="spi-gan-dd">A scene is encoded by DMD binary patterns into single-pixel measurements, a closed-form minimum-l2-norm solution gives a noisy image, and a residual generator turns it into the final reconstruction; during training a discriminator and a combined MSE, perceptual and adversarial loss update the generator.</desc>
+    <defs><marker id="spi-gan-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="20" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="80" y="66" text-anchor="middle">Scene x</text>
+    <text class="small" x="80" y="86" text-anchor="middle">64×64 grayscale</text>
+    <rect class="box" x="160" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="220" y="66" text-anchor="middle">DMD patterns</text>
+    <text class="small" x="220" y="86" text-anchor="middle">K binary rows Φ</text>
+    <rect class="box" x="300" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="360" y="66" text-anchor="middle">Photodiode</text>
+    <text class="small" x="360" y="86" text-anchor="middle">y = Φx + q</text>
+    <rect class="box" x="440" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="500" y="66" text-anchor="middle">ℓ2 recovery</text>
+    <text class="small" x="500" y="86" text-anchor="middle">closed form, noisy</text>
+    <rect class="box acc" x="580" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="640" y="66" text-anchor="middle">Generator G</text>
+    <text class="small" x="640" y="86" text-anchor="middle">deep ResNet-like</text>
+    <rect class="box" x="720" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="780" y="66" text-anchor="middle">Output x̂</text>
+    <text class="small" x="780" y="86" text-anchor="middle">reconstruction</text>
+    <rect class="group" x="565" y="132" width="290" height="92" rx="6"/>
+    <text class="small" x="500" y="182" text-anchor="middle">training only</text>
+    <rect class="box acc" x="580" y="150" width="120" height="60" rx="6"/>
+    <text class="label" x="640" y="176" text-anchor="middle">Loss</text>
+    <text class="small" x="640" y="196" text-anchor="middle">MSE + VGG + adv.</text>
+    <rect class="box" x="720" y="150" width="120" height="60" rx="6"/>
+    <text class="label" x="780" y="176" text-anchor="middle">Discriminator</text>
+    <text class="small" x="780" y="196" text-anchor="middle">x̂ vs. real x</text>
+    <line class="edge" x1="140" y1="70" x2="158" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="280" y1="70" x2="298" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="420" y1="70" x2="438" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="560" y1="70" x2="578" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="700" y1="70" x2="718" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="780" y1="100" x2="780" y2="148" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="720" y1="180" x2="702" y2="180" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge dashed" x1="640" y1="150" x2="640" y2="102" marker-end="url(#spi-gan-arr)"/>
+  </svg>
+  <figcaption>The camera produces K ≪ N measurements. A one-shot minimum-ℓ2-norm solve gives a degraded image, and the residual generator turns it into the final reconstruction. The discriminator and the combined loss are used only to train the generator.</figcaption>
+</figure>
+<p>All acquisition is simulated. We take 64×64 grayscale images from STL-10, encode them with K rows drawn from a 0/1 Walsh matrix and randomly permuted, compute x̂<sub>noisy</sub>, and train on 40,000 images with Adam at a learning rate of 8e−5 for 150 epochs.</p>
+</section>
+
+<section id="results">
+<h2>Main results</h2>
+<p>We compare against three iterative solvers (CGD, ℓ1 sparse recovery, AP) and three learned methods (GIDL, DLGI, Deepghost) on 2000 held-out STL-10 test images. Values are mean ± standard deviation.</p>
+<table class="results">
+<caption>Average PSNR (dB) on 2000 test images at different sampling rates (subset of columns). Source: Table 1 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>5%</th><th>10%</th><th>20%</th><th>30%</th></tr></thead>
+<tbody>
+<tr><td>CGD</td><td>13.20±2.583</td><td>13.51±2.485</td><td>14.75±2.447</td><td>15.05±2.531</td></tr>
+<tr><td>Sparse (ℓ1)</td><td>13.13±2.592</td><td>13.67±2.812</td><td>14.48±2.401</td><td>15.16±2.783</td></tr>
+<tr><td>AP</td><td>13.10±2.813</td><td>13.42±2.352</td><td>14.33±2.534</td><td>14.90±2.463</td></tr>
+<tr><td>GIDL</td><td>9.674±1.258</td><td>10.14±1.683</td><td>11.60±2.079</td><td>12.30±2.322</td></tr>
+<tr><td>DLGI</td><td>11.93±1.211</td><td>13.22±1.728</td><td>14.78±2.170</td><td>15.62±2.446</td></tr>
+<tr><td>Deepghost</td><td>14.91±1.458</td><td>16.43±1.403</td><td>17.74±1.607</td><td>18.62±1.734</td></tr>
+<tr><td>SPI-GAN (ours)</td><td><strong>17.92±1.792</strong></td><td><strong>18.41±1.741</strong></td><td><strong>21.11±1.925</strong></td><td><strong>21.87±2.153</strong></td></tr>
+</tbody>
+</table>
+<p><strong>Reconstruction quality.</strong> At a 5% sampling rate, SPI-GAN reaches 17.92 dB PSNR (Table 1) and 0.487 SSIM (Table 2). Deepghost, the strongest baseline, reaches 14.91 dB and 0.316. At 20%, SPI-GAN reaches 21.11 dB and 0.665 SSIM, compared with 17.74 dB and 0.561 for Deepghost (Tables 1 and 2). The iterative solvers stay at or below about 15 dB even at 30% (Table 1). The fully connected GIDL does worse than all three iterative solvers on these natural images (Table 1).</p>
+<p><strong>Noise robustness.</strong> We add Gaussian noise to the measurements. At noise level 1e−4, SPI-GAN reaches 21.03 dB, against 17.67 dB for Deepghost and 14.54 dB for DLGI. At the highest level we tested, 2e−2, the figures are 17.47, 14.52 and 11.10 dB (Table 3). SSIM shows the same ordering, for example 0.670 for SPI-GAN at 1e−4 (Table 4).</p>
+<table class="results">
+<caption>Generalization: average PSNR (dB) when training on STL-10 and testing on unseen datasets (subset of columns). Source: Table 5 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>CBSD68</th><th>Urban-100</th><th>Set14</th><th>BSDS300</th></tr></thead>
+<tbody>
+<tr><td>DLGI</td><td>12.29±1.623</td><td>11.87±1.159</td><td>12.56±1.073</td><td>11.74±1.217</td></tr>
+<tr><td>Deepghost</td><td>14.63±1.359</td><td>14.21±1.365</td><td>14.26±0.990</td><td>14.06±1.411</td></tr>
+<tr><td>SPI-GAN (ours)</td><td><strong>18.28±1.782</strong></td><td><strong>17.15±1.860</strong></td><td><strong>17.58±1.052</strong></td><td><strong>18.49±1.666</strong></td></tr>
+</tbody>
+</table>
+<p><strong>Unseen data.</strong> Trained only on STL-10, SPI-GAN keeps a clear lead on six other datasets. For example, it reaches 18.28 dB on CBSD68 and 17.15 dB on Urban-100, where Deepghost reaches 14.63 and 14.21 dB (Table 5). SSIM follows the same pattern (Table 6).</p>
+<table class="results">
+<caption>Imaging time (acquisition plus reconstruction) at a 15% sampling rate. Times are in seconds. Selected rows. Source: Table 7 of the paper (arXiv v1).</caption>
+<thead><tr><th>Method</th><th>Reconstruction</th><th>Total imaging</th><th>FPS</th></tr></thead>
+<tbody>
+<tr><td>Sparse (ℓ1)</td><td>3.35</td><td>3.38</td><td>0.3</td></tr>
+<tr><td>CGD</td><td>0.41</td><td>0.44</td><td>2.27</td></tr>
+<tr><td>SPI-GAN (ours)</td><td>0.035</td><td>0.065</td><td><strong>15.38</strong></td></tr>
+</tbody>
+</table>
+<p><strong>Toward single-pixel video.</strong> Assuming a 20 kHz DMD, acquisition at a 15% sampling rate takes 0.03 s. Since SPI-GAN reconstructs in a single forward pass, the full pipeline runs at 15.38 frames per second, against 2.27 for CGD (Table 7). On UCF-101 frames resized to 64×64, the validation set reaches 18.95 dB PSNR and 0.545 SSIM after 100 epochs of training (single-pixel video section of the paper).</p>
+</section>
+
+<section id="limitations">
+<h2>Limitations</h2>
+<ul>
+<li><strong>Simulated optics only.</strong> All measurements come from a simulated camera: Walsh-derived binary patterns applied to dataset images, with additive Gaussian noise. We did not test on a physical DMD and photodiode, where calibration error, pattern non-idealities and non-Gaussian noise would appear.</li>
+<li><strong>Small grayscale images.</strong> Experiments use 64×64 grayscale images. Colour imaging, which the paper notes would need extra mirrors and filters, and higher resolutions are not evaluated.</li>
+<li><strong>Training distribution.</strong> The generator is trained on natural images from STL-10. The generalization tests also use natural-image datasets. The main motivating applications, such as infrared, hyperspectral and other non-visible imaging, are not tested.</li>
+<li><strong>Video is frame by frame.</strong> The video experiment reconstructs each frame independently and does not use temporal redundancy. The frame-rate figures assume a particular DMD modulation rate.</li>
+<li><strong>Fixed measurement design.</strong> The sensing patterns are fixed, not learned jointly with the reconstruction network, and a separate model is trained for each sampling rate.</li>
+</ul>
+</section>
+
+<section id="future">
+<h2>Future work</h2>
+<p>The paper names extending SPI-GAN to 3D single-pixel video as a direction. Other grounded next steps are validation on real single-pixel hardware, learning the illumination patterns together with the generator, using temporal context across video frames, and training on data from the non-visible bands where single-pixel cameras are most useful.</p>
+</section>

@@ -1,0 +1,26 @@
+{
+  "slug": "rl-ncs",
+  "title": "RL-NCS: Reinforcement Learning Based Data-Driven Approach for Nonuniform Compressed Sensing",
+  "authors": [
+    "Nazmul Karim",
+    "Alireza Zaeemzadeh",
+    "Nazanin Rahnavard"
+  ],
+  "equal_contribution": [],
+  "venue_short": "IEEE MLSP 2019",
+  "venue_full": "2019 IEEE 29th International Workshop on Machine Learning for Signal Processing (MLSP), Pittsburgh, PA, USA, pp. 1-6",
+  "year": 2019,
+  "doi": "10.1109/MLSP.2019.8918768",
+  "paper_url": "https://ieeexplore.ieee.org/document/8918768",
+  "arxiv": "2107.00838",
+  "code_url": "https://github.com/nazmul-karim170/RL-NCS",
+  "project_url": "",
+  "tldr": "For time-varying sparse signals, a deep Q-network decides at each step how to predict the region of interest (reuse the last one or ask an LSTM), and the measurement matrix spends more sensing energy on that region.",
+  "abstract": "A reinforcement-learning-based non-uniform compressed sensing (NCS) framework for time-varying signals is introduced. The proposed scheme, referred to as RL-NCS, aims to boost the performance of signal recovery through an optimal and adaptive distribution of sensing energy among two groups of coefficients of the signal, referred to as region of interest (ROI) coefficients and non-ROI coefficients. The coefficients in ROI usually have greater importance and need to be reconstructed with higher accuracy compared to non-ROI coefficients. In order to accomplish this task, the ROI is predicted at each time-step using two specific approaches. One of these approaches incorporates a long short-term memory (LSTM) network for the prediction. The other approach employs the previous ROI information for predicting the next step ROI. Using the exploration-exploitation technique, a Q-network learns to choose the best approach for designing the measurement matrix. Furthermore, a joint loss function is introduced for the efficient training of the Q-network as well as the LSTM network. The result indicates a significant performance gain for our proposed method, even for rapidly varying signals and reduced number of measurements.",
+  "bibtex": "@inproceedings{Karim2019RLNCS,\n  author    = {Karim, Nazmul and Zaeemzadeh, Alireza and Rahnavard, Nazanin},\n  title     = {{RL-NCS}: Reinforcement Learning Based Data-Driven Approach for Nonuniform Compressed Sensing},\n  booktitle = {2019 IEEE 29th International Workshop on Machine Learning for Signal Processing (MLSP)},\n  pages     = {1--6},\n  year      = {2019},\n  doi       = {10.1109/MLSP.2019.8918768}\n}",
+  "source_read": "arXiv:2107.00838v1 LaTeX source (full; camera-ready MLSP 2019 text); IEEE abstract and metadata via Crossref/OpenAlex for DOI 10.1109/MLSP.2019.8918768; IEEE Xplore page not accessible",
+  "todos": [
+    "The paper has no results tables; all quantitative statements are quoted from the text with their figure references, and plots are described qualitatively.",
+    "BibTeX assembled from Crossref metadata (IEEE/DBLP export not reachable); IEEE indexes the title as 'Rl-Ncs: ...', the paper itself uses 'RL-NCS: ...'."
+  ]
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog | Nazmul Karim</title>
+<meta name="description" content="Nazmul Karim, Ph.D. -- research on agentic AI, multimodal foundation models, world models, 3D/video generation and AI security.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html" aria-current="page">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<h1>Blog</h1><p class="muted">Plain-language notes on each paper: the problem, the key idea, the main results (with table references to the paper) and honest limitations.</p><ul class="cards"><li><div class="name"><a href="agentic-ai-regulation.html">Evaluating and regulating agentic AI: A study of benchmarks, metrics, and regulation</a></div><div class="small muted">Information Fusion, 2026</div><div>A survey of how LLM-based agents are evaluated: it organizes benchmarks and metrics by agent lifecycle stage, proposes a four-stage evaluation framework, and maps evaluation to governance controls under the EU AI Act, NIST AI RMF and ISO/IEC 42001.</div></li>
+<li><div class="name"><a href="psf-4d.html">PSF-4D: A Progressive Sampling Framework for View-Consistent 4D Editing</a></div><div class="small muted">Computers &amp; Graphics, 2026</div><div>PSF-4D edits dynamic 4D scenes with a text-to-video diffusion model by correlating the initial noise across time and across camera views, then iteratively blending new edits with renders of the current 4D model.</div></li>
+<li><div class="name"><a href="fip.html">Fisher Information guided Purification against Backdoor Attacks</a></div><div class="small muted">ACM CCS 2024</div><div>Backdoored networks sit in sharper loss minima than benign ones. FIP purifies them by fine-tuning towards flatter minima with a Fisher-trace penalty, anchoring clean-relevant weights, and tuning only singular values for speed.</div></li>
+<li><div class="name"><a href="free-editor.html">Free-Editor: Zero-Shot Text-Driven 3D Scene Editing</a></div><div class="small muted">ECCV 2024</div><div>Free-Editor edits a whole NeRF scene from a single text-edited view: a generalizable NeRF with an Edit Transformer propagates the edit to novel views without per-scene retraining, cutting edit time to minutes.</div></li>
+<li><div class="name"><a href="nft.html">Augmented Neural Fine-Tuning for Efficient Backdoor Purification</a></div><div class="small muted">ECCV 2024</div><div>NFT removes backdoors from a trained network by fine-tuning per-neuron masks, not weights, on MixUp-augmented clean data. It needs no trigger search and works with as little as one clean image per class.</div></li>
+<li><div class="name"><a href="latenteditor.html">LatentEditor: Text Driven Local Editing of 3D Scenes</a></div><div class="small muted">ECCV 2024</div><div>LatentEditor trains a NeRF directly in Stable Diffusion&#x27;s latent space and derives an edit mask from the gap between InstructPix2Pix&#x27;s conditional and unconditional noise predictions, so text edits stay local and need fewer iterations.</div></li>
+<li><div class="name"><a href="c-sfda.html">C-SFDA: A Curriculum Learning Aided Self-Training Framework for Efficient Source Free Domain Adaptation</a></div><div class="small muted">CVPR 2023</div><div>A memory-bank-free source-free domain adaptation method that self-trains only on pseudo-labels judged reliable by confidence and augmentation uncertainty, widening the set over training via a curriculum; it also works for online test-time adaptation.</div></li>
+<li><div class="name"><a href="save.html">SAVE: Spectral-Shift-Aware Adaptation of Image Diffusion Models for Text-driven Video Editing</a></div><div class="small muted">arXiv preprint, 2023</div><div>SAVE turns a pre-trained text-to-image diffusion model into a one-shot video editor by fine-tuning only the singular values of its attention query weights, with a regularizer that keeps large singular values close to their original values.</div></li>
+<li><div class="name"><a href="unicon.html">UniCon: Combating Label Noise Through Uniform Selection and Contrastive Learning</a></div><div class="small muted">CVPR 2022</div><div>Sample-selection methods for noisy labels tend to keep mostly easy classes. UNICON selects the same fraction of low-divergence samples from every class and adds contrastive learning, which gives large gains at very high noise rates.</div></li>
+<li><div class="name"><a href="cnll.html">CNLL: A Semi-Supervised Approach for Continual Noisy Label Learning</a></div><div class="small muted">CVPR 2022 Workshops</div><div>CNLL targets continual learning from noisy data streams. A cheap class-masked loss with a mean threshold separates clean from noisy samples, and semi-supervised fine-tuning uses the noisy samples as unlabelled data instead of discarding them.</div></li>
+<li><div class="name"><a href="rodd.html">RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection</a></div><div class="small muted">CVPR 2022 Workshops</div><div>RODD detects out-of-distribution inputs without seeing any OOD data. Adversarial contrastive pre-training and fixed orthogonal class directions make each class nearly one-dimensional, and a test sample is scored by its angle to the nearest class singular vector.</div></li>
+<li><div class="name"><a href="odyssey.html">Odyssey: Creation, Analysis and Detection of Trojan Models</a></div><div class="small muted">IEEE TIFS, 2021</div><div>We release a dataset of over 3,000 clean and Trojan (backdoored) models, show that Trojaning shrinks classifier margins and creates a dominant perturbation direction, and use that to detect Trojan models without knowing the trigger.</div></li>
+<li><div class="name"><a href="spi-gan.html">SPI-GAN: Towards Single-Pixel Imaging through Generative Adversarial Network</a></div><div class="small muted">arXiv preprint, 2021</div><div>SPI-GAN reconstructs single-pixel camera images from few measurements. A residual generator, trained with MSE, perceptual and adversarial losses, refines a fast closed-form estimate and is fast enough for single-pixel video.</div></li>
+<li><div class="name"><a href="rl-ncs.html">RL-NCS: Reinforcement Learning Based Data-Driven Approach for Nonuniform Compressed Sensing</a></div><div class="small muted">IEEE MLSP 2019</div><div>For time-varying sparse signals, a deep Q-network decides at each step how to predict the region of interest (reuse the last one or ask an LSTM), and the measurement matrix spends more sensing energy on that region.</div></li></ul>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

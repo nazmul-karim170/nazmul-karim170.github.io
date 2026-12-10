@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluating and regulating agentic AI: A study of benchmarks, metrics, and regulation | Nazmul Karim</title>
+<meta name="description" content="A survey of how LLM-based agents are evaluated: it organizes benchmarks and metrics by agent lifecycle stage, proposes a four-stage evaluation framework, and maps evaluation to governance controls under the EU AI Act, NIST AI RMF and ISO/IEC 42001.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html" aria-current="page">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article>
+<div class="kicker">Paper &middot; Information Fusion, 2026</div>
+<h1>Evaluating and regulating agentic AI: A study of benchmarks, metrics, and regulation</h1>
+<p class="byline">Azib Farooq*, Shaina Raza*, <span class="me">Nazmul Karim</span>, Hasan Iqbal, Athanasios V. Vasilakos, Christos Emmanouilidis</p>
+<p class="small muted">* equal contribution</p>
+<p class="muted small"><span class="badge">Inf. Fusion</span>Information Fusion, vol. 136, article 104444, Elsevier, December 2026</p>
+<div class="pub-links"><a href="https://doi.org/10.1016/j.inffus.2026.104444">paper</a>
+<a href="https://itsazibfarooq.github.io/agenticEvaluation/">project</a>
+<a href="../blog/agentic-ai-regulation.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> A survey of how LLM-based agents are evaluated: it organizes benchmarks and metrics by agent lifecycle stage, proposes a four-stage evaluation framework, and maps evaluation to governance controls under the EU AI Act, NIST AI RMF and ISO/IEC 42001.</div>
+
+<h2>Abstract</h2>
+<p>Agentic AI represents a new generation of Artificial Intelligence (AI) systems capable of perceiving, reasoning, planning, and acting toward achieving goals with a degree of autonomy. Unlike traditional AI models that merely generate outputs, these systems maintain memory, interact with their environment, and adapt over time. However, evaluating such interactive and evolving behavior remains a significant challenge. While several recent surveys have examined agentic AI architectures, components, and applications, few have systematically reviewed their evaluation, particularly with respect to performance, reliability, and governance across an evolving agentic AI ecosystem. This survey paper addresses that gap by reviewing recent progress in the evaluation and assessment of agentic AI, focusing on three core dimensions: benchmarks, metrics, and governance. We analyze how current evaluation frameworks capture reasoning, planning, collaboration, and ethical alignment across single- and multi-agent systems. Ultimately, this study aims to establish a unified foundation for building trustworthy, auditable, and human-aligned AI agents.</p>
+<h2>Method at a glance</h2>
+<figure class="diagram">
+  <svg viewBox="0 0 850 260" role="img" aria-labelledby="agentic-ai-regulation-dt agentic-ai-regulation-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="agentic-ai-regulation-dt">Lifecycle-aware evaluation framework for agentic AI</title>
+    <desc id="agentic-ai-regulation-dd">Evaluation proceeds from identifying the agent type, to benchmarks for tasks and environments, to per-step metrics from instrumentation and tracing, to SLOs and governance mapped to NIST, ISO/IEC 42001 and the EU AI Act, with an evaluation protocol of datasets, metrics, benchmarks and case studies monitored throughout.</desc>
+    <defs><marker id="agentic-ai-regulation-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+
+    <rect class="box" x="15" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="110" y="56" text-anchor="middle">Agent type</text>
+    <text class="small" x="110" y="78" text-anchor="middle">retrieval-generator,</text>
+    <text class="small" x="110" y="94" text-anchor="middle">tool-calling, planning,</text>
+    <text class="small" x="110" y="110" text-anchor="middle">autonomous (§3.1)</text>
+
+    <rect class="box" x="225" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="320" y="56" text-anchor="middle">Tasks &amp; environment</text>
+    <text class="small" x="320" y="78" text-anchor="middle">benchmarks (§5)</text>
+    <text class="small" x="320" y="94" text-anchor="middle">AgentBench, AgentBoard,</text>
+    <text class="small" x="320" y="110" text-anchor="middle">fixed scaffold</text>
+
+    <rect class="box" x="435" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="530" y="56" text-anchor="middle">Instrumentation</text>
+    <text class="small" x="530" y="78" text-anchor="middle">&amp; tracing: metrics (§6)</text>
+    <text class="small" x="530" y="94" text-anchor="middle">observe, plan, tool-use, act</text>
+    <text class="small" x="530" y="110" text-anchor="middle">per-step and task success</text>
+
+    <rect class="box acc" x="645" y="30" width="190" height="104" rx="6"/>
+    <text class="label" x="740" y="56" text-anchor="middle">SLOs &amp; governance</text>
+    <text class="small" x="740" y="78" text-anchor="middle">control plane (§7)</text>
+    <text class="small" x="740" y="94" text-anchor="middle">NIST AI RMF, ISO/IEC</text>
+    <text class="small" x="740" y="110" text-anchor="middle">42001, EU AI Act</text>
+
+    <line class="edge" x1="205" y1="82" x2="225" y2="82" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge" x1="415" y1="82" x2="435" y2="82" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge" x1="625" y1="82" x2="645" y2="82" marker-end="url(#agentic-ai-regulation-arr)"/>
+
+    <rect class="group" x="15" y="180" width="820" height="60" rx="6"/>
+    <text class="label" x="425" y="206" text-anchor="middle">Evaluation protocol, monitored throughout</text>
+    <text class="small" x="425" y="226" text-anchor="middle">datasets · metrics · benchmarks · case studies</text>
+
+    <line class="edge dashed" x1="110" y1="180" x2="110" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge dashed" x1="320" y1="180" x2="320" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge dashed" x1="530" y1="180" x2="530" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+    <line class="edge dashed" x1="740" y1="180" x2="740" y2="134" marker-end="url(#agentic-ai-regulation-arr)"/>
+  </svg>
+  <figcaption>The survey's evaluation framework (after Figure 7 of the preprint): agent identification, benchmark selection and per-step instrumentation feed a governance stage in which measurable SLOs are mapped to regulatory standards.</figcaption>
+</figure>
+<p>A longer, plain-language walkthrough of the problem, method, results and limitations is in the <a href="../blog/agentic-ai-regulation.html">blog post</a>.</p>
+<h2>BibTeX</h2>
+<pre>@article{FAROOQ2026104444,
+  title = {Evaluating and regulating agentic AI: A study of benchmarks, metrics, and regulation},
+  journal = {Information Fusion},
+  volume = {136},
+  pages = {104444},
+  year = {2026},
+  issn = {1566-2535},
+  doi = {10.1016/j.inffus.2026.104444},
+  url = {https://www.sciencedirect.com/science/article/pii/S1566253526003246},
+  author = {Azib Farooq and Shaina Raza and Nazmul Karim and Hasan Iqbal and Athanasios V. Vasilakos and Christos Emmanouilidis}
+}</pre>
+<p class="small"><a href="../bib/agentic-ai-regulation.bib" download>Download .bib</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

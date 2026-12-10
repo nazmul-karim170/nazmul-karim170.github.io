@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects | Nazmul Karim</title>
+<meta name="description" content="Nazmul Karim, Ph.D. -- research on agentic AI, multimodal foundation models, world models, 3D/video generation and AI security.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="index.html">Home</a>
+<a href="publications.html">Publications</a>
+<a href="projects.html" aria-current="page">Projects</a>
+<a href="blog/index.html">Blog</a>
+<a href="experience.html">Experience</a>
+<a href="patents.html">Patents</a>
+<a href="service.html">Service</a>
+<a href="cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<h1>Projects</h1>
+
+<h2>physim-wm: a physics-grounded world model for robot pushing</h2>
+<p>An action-conditioned diffusion world model of a tabletop pushing robot, grounded in MuJoCo physics state. Pixel world models look sharp for a few steps and then drift into physically impossible scenes: the box sinks into the table, hovers, or jumps between frames. In simulation the true object state is free, so physim-wm trains a compact DIAMOND-style EDM denoiser for continuous pusher actions and adds two things: a state head on the U-Net bottleneck that regresses the next object state, and differentiable penetration, floating and teleport violation losses. The losses act both on the state head and on the state a frozen probe reads from the generated frame, so the image itself has to look physical.</p>
+<ul>
+<li>MuJoCo scene and scripted pushing policy in the repository, with ground-truth object state for every frame.</li>
+<li>Fair evaluation: physical violations are scored by a separate probe trained on a disjoint split, so the model cannot game its own training probe; image quality (PSNR, SSIM, LPIPS) is measured at several rollout horizons.</li>
+<li>Three ablations: baseline, state head only, and full physics losses.</li>
+</ul>
+<p class="muted small">Status: training and evaluation in progress; results will be added when the runs finish.</p>
+<p class="todo">TODO: the physim-wm repository is currently private. Make it public and add the link here.</p>
+
+<h2>PhysiCheck <span class="status">In progress</span></h2>
+<p>PhysiCheck is a benchmark in development for checking whether generated videos and world-model rollouts obey basic physical common sense, such as object permanence, contact and plausible motion, rather than only looking realistic frame by frame. Details and results will be shared when the benchmark is released.</p>
+<p class="todo">TODO: confirm this one-paragraph description of PhysiCheck.</p>
+
+<h2>Open-source code</h2>
+<ul class="cards">
+<li><div class="name"><a href="https://github.com/nazmul-karim170/UNICON">UNICON</a></div><div>Learning with noisy labels via uniform selection and contrastive learning (CVPR 2022).</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/C-SFDA">C-SFDA</a></div><div>Curriculum-learning self-training for source-free domain adaptation (CVPR 2023).</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/FIP">FIP</a></div><div>Fisher-information-guided backdoor purification (ACM CCS 2024).</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/NFT">NFT</a></div><div>Augmented neural-mask fine-tuning for backdoor purification (ECCV 2024).</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/Free-Editor">Free-Editor</a></div><div>Training-free, text-driven 3D scene editing (ECCV 2024).</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/SAVE">SAVE</a></div><div>Spectral-shift-aware adaptation of image diffusion models for text-driven video editing.</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/SPF-4D">SPF-4D</a></div><div>Code for PSF-4D, view-consistent 4D editing (work in progress).</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/CNLL">CNLL</a></div><div>Continual learning with noisy labels (CVPR 2022 Workshops).</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/SPI-GAN">SPI-GAN</a></div><div>Single-pixel imaging reconstruction with a GAN.</div></li>
+<li><div class="name"><a href="https://github.com/nazmul-karim170/RL-NCS">RL-NCS</a></div><div>Reinforcement-learning-driven non-uniform compressed sensing (IEEE MLSP 2019).</div></li>
+</ul>
+<p class="small">More on <a href="https://github.com/nazmul-karim170">GitHub</a>.</p>
+
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

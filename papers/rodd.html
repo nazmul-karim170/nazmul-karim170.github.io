@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection | Nazmul Karim</title>
+<meta name="description" content="RODD detects out-of-distribution inputs without seeing any OOD data. Adversarial contrastive pre-training and fixed orthogonal class directions make each class nearly one-dimensional, and a test sample is scored by its angle to the nearest class singular vector.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html" aria-current="page">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article>
+<div class="kicker">Paper &middot; CVPR 2022 Workshops</div>
+<h1>RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection</h1>
+<p class="byline">Umar Khalid, Ashkan Esmaeili, <span class="me">Nazmul Karim</span>, Nazanin Rahnavard</p>
+
+<p class="muted small"><span class="badge">CVPRW</span>Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops, 2022 (The Art of Robustness Workshop), pp. 164-171</p>
+<div class="pub-links"><a href="https://openaccess.thecvf.com/content/CVPR2022W/ArtOfRobust/html/Khalid_RODD_A_Self-Supervised_Approach_for_Robust_Out-of-Distribution_Detection_CVPRW_2022_paper.html">paper</a>
+<a href="https://arxiv.org/abs/2204.02553">arXiv</a>
+<a href="https://github.com/umarkhalidAI/RODD">code</a>
+<a href="../blog/rodd.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> RODD detects out-of-distribution inputs without seeing any OOD data. Adversarial contrastive pre-training and fixed orthogonal class directions make each class nearly one-dimensional, and a test sample is scored by its angle to the nearest class singular vector.</div>
+<figure class="teaser"><img src="../assets/img/papers/rodd.jpg" alt="Overview figure from the RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection paper" loading="lazy"><figcaption>Overview figure from the paper.</figcaption></figure>
+<h2>Abstract</h2>
+<p>Recent studies have started to address the concern of detecting and rejecting the out-of-distribution (OOD) samples as a major challenge in the safe deployment of deep learning (DL) models. It is desired that the DL model should only be confident about the in-distribution (ID) data which re-inforces the driving principle of the OOD detection. In this paper, we propose a simple yet effective generalized OOD detection method that is independent of out-of-distribution datasets. Our approach relies on self-supervised feature learning of the training samples, where the embeddings lie on a compact low-dimensional space. Motivated by the recent studies that show self-supervised adversarial contrastive learning helps robustify the model, we empirically show that a pre-trained model with self-supervised contrastive learning yields a better model for uni-dimensional feature learning in the latent space. The method proposed in this work referred to as RODD, out-performs SOTA detection performance on an extensive suite of benchmark datasets on OOD detection tasks. On the CIFAR-100 benchmarks, RODD achieves a 26.97 % lower false-positive rate (FPR@95) compared to the current SOTA method.</p>
+<h2>Method at a glance</h2>
+<figure class="diagram">
+  <svg viewBox="0 0 860 250" role="img" aria-labelledby="rodd-dt rodd-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="rodd-dt">RODD training and detection</title>
+    <desc id="rodd-dd">In-distribution images are used for adversarial contrastive pre-training, then the encoder is fine-tuned against a frozen orthonormal classifier with a sharpening layer, and the first singular vector of each class's features is computed; at test time the encoder feature of a new sample is compared by angle with these class vectors and thresholded to decide ID or OOD.</desc>
+    <defs><marker id="rodd-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <text class="small" x="20" y="22">Training (ID data only)</text>
+    <rect class="box" x="20" y="35" width="130" height="60" rx="6"/>
+    <text class="label" x="85" y="61" text-anchor="middle">ID images</text>
+    <text class="small" x="85" y="80" text-anchor="middle">labels used in (b)</text>
+    <rect class="box acc" x="175" y="35" width="200" height="60" rx="6"/>
+    <text class="label" x="275" y="61" text-anchor="middle">(a) Contrastive pre-train</text>
+    <text class="small" x="275" y="80" text-anchor="middle">adversarial augmentation</text>
+    <rect class="box acc" x="400" y="35" width="200" height="60" rx="6"/>
+    <text class="label" x="500" y="61" text-anchor="middle">(b) Fine-tune encoder</text>
+    <text class="small" x="500" y="80" text-anchor="middle">frozen orthonormal W + G(F)</text>
+    <rect class="box" x="625" y="35" width="215" height="60" rx="6"/>
+    <text class="label" x="732" y="61" text-anchor="middle">(c) Per-class SVD</text>
+    <text class="small" x="732" y="80" text-anchor="middle">first singular vector Uₗ</text>
+    <text class="small" x="20" y="142">Test time</text>
+    <rect class="box" x="20" y="155" width="130" height="60" rx="6"/>
+    <text class="label" x="85" y="181" text-anchor="middle">Test sample t</text>
+    <text class="small" x="85" y="200" text-anchor="middle">ID or OOD</text>
+    <rect class="box" x="175" y="155" width="200" height="60" rx="6"/>
+    <text class="label" x="275" y="181" text-anchor="middle">Encoder feature Fₜ</text>
+    <text class="small" x="275" y="200" text-anchor="middle">trained in (a)+(b)</text>
+    <rect class="box" x="400" y="155" width="200" height="60" rx="6"/>
+    <text class="label" x="500" y="181" text-anchor="middle">(d) Angle score δₜ</text>
+    <text class="small" x="500" y="200" text-anchor="middle">min arccos to any Uₗ</text>
+    <rect class="box" x="625" y="155" width="215" height="60" rx="6"/>
+    <text class="label" x="732" y="181" text-anchor="middle">Threshold δ_Th</text>
+    <text class="small" x="732" y="200" text-anchor="middle">accept as ID / reject as OOD</text>
+    <line class="edge" x1="150" y1="65" x2="173" y2="65" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="375" y1="65" x2="398" y2="65" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="600" y1="65" x2="623" y2="65" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="150" y1="185" x2="173" y2="185" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="375" y1="185" x2="398" y2="185" marker-end="url(#rodd-arr)"/>
+    <line class="edge" x1="600" y1="185" x2="623" y2="185" marker-end="url(#rodd-arr)"/>
+    <path class="edge dashed" d="M450,95 L450,125 L300,125 L300,153" marker-end="url(#rodd-arr)"/>
+    <path class="edge dashed" d="M732,95 L732,125 L560,125 L560,153" marker-end="url(#rodd-arr)"/>
+  </svg>
+  <figcaption>RODD uses only in-distribution data. Contrastive pre-training followed by fine-tuning against fixed orthogonal class directions makes each class nearly one-dimensional. At test time, the angle to the nearest class singular vector is the OOD score.</figcaption>
+</figure>
+<p>A longer, plain-language walkthrough of the problem, method, results and limitations is in the <a href="../blog/rodd.html">blog post</a>.</p>
+<h2>BibTeX</h2>
+<pre>@InProceedings{Khalid_2022_CVPR,
+    author    = {Khalid, Umar and Esmaeili, Ashkan and Karim, Nazmul and Rahnavard, Nazanin},
+    title     = {RODD: A Self-Supervised Approach for Robust Out-of-Distribution Detection},
+    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops},
+    month     = {June},
+    year      = {2022},
+    pages     = {164-171}
+}</pre>
+<p class="small"><a href="../bib/rodd.bib" download>Download .bib</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

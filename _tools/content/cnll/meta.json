@@ -1,0 +1,28 @@
+{
+  "slug": "cnll",
+  "title": "CNLL: A Semi-Supervised Approach for Continual Noisy Label Learning",
+  "authors": [
+    "Nazmul Karim",
+    "Umar Khalid",
+    "Ashkan Esmaeili",
+    "Nazanin Rahnavard"
+  ],
+  "equal_contribution": [],
+  "venue_short": "CVPR 2022 Workshops",
+  "venue_full": "Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops, 2022 (Workshop on Continual Learning in Computer Vision, CLVision), pp. 3878-3888",
+  "year": 2022,
+  "doi": "10.1109/CVPRW56347.2022.00433",
+  "paper_url": "https://openaccess.thecvf.com/content/CVPR2022W/CLVision/html/Karim_CNLL_A_Semi-Supervised_Approach_for_Continual_Noisy_Label_Learning_CVPRW_2022_paper.html",
+  "arxiv": "2204.09881",
+  "code_url": "https://github.com/nazmul-karim170/CNLL",
+  "project_url": "",
+  "tldr": "CNLL targets continual learning from noisy data streams. A cheap class-masked loss with a mean threshold separates clean from noisy samples, and semi-supervised fine-tuning uses the noisy samples as unlabelled data instead of discarding them.",
+  "abstract": "The task of continual learning requires careful design of algorithms that can tackle catastrophic forgetting. However, the noisy label, which is inevitable in a real-world scenario, seems to exacerbate the situation. While very few studies have addressed the issue of continual learning under noisy labels, long training time and complicated training schemes limit their applications in most cases. In contrast, we propose a simple purification technique to effectively cleanse the online data stream that is both cost-effective and more accurate. After purification, we perform fine-tuning in a semi-supervised fashion that ensures the participation of all available samples. Training in this fashion helps us learn a better representation that results in state-of-the-art (SOTA) performance. Through extensive experimentation on 3 benchmark datasets, MNIST, CIFAR10, and CIFAR100, we show the effectiveness of our proposed approach. We achieve a 24.8% performance gain for CIFAR10 with 20% noise over previous SOTA methods. Our code is publicly available.",
+  "bibtex": "@InProceedings{Karim_2022_CVPR_CNLL,\n    author    = {Karim, Nazmul and Khalid, Umar and Esmaeili, Ashkan and Rahnavard, Nazanin},\n    title     = {CNLL: A Semi-Supervised Approach for Continual Noisy Label Learning},\n    booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops},\n    month     = {June},\n    year      = {2022},\n    pages     = {3878-3888}\n}",
+  "source_read": "arXiv:2204.09881v1 LaTeX source (PaperForReview.tex); CVF open-access PDF text (all CNLL table rows and table/figure numbering cross-checked, identical to arXiv); CVF landing page (authors, abstract, BibTeX); Crossref metadata (DOI)",
+  "todos": [
+    "BibTeX copied from CVF open access; only the citation key was changed from Karim_2022_CVPR to Karim_2022_CVPR_CNLL because the CVF key collides with the UniCon entry. DOI from Crossref.",
+    "Page numbers differ: CVF BibTeX gives 3878-3888, Crossref/IEEE metadata gives 3877-3887. CVF value used.",
+    "Abstract taken from the CVF page (it differs from the arXiv abstract only by a serial comma: 'CIFAR10, and CIFAR100')."
+  ]
+}

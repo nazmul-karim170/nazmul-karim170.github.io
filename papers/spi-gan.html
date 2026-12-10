@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPI-GAN: Towards Single-Pixel Imaging through Generative Adversarial Network | Nazmul Karim</title>
+<meta name="description" content="SPI-GAN reconstructs single-pixel camera images from few measurements. A residual generator, trained with MSE, perceptual and adversarial losses, refines a fast closed-form estimate and is fast enough for single-pixel video.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap">
+<a class="site-title" href="../index.html">Nazmul Karim</a>
+<nav class="nav" aria-label="Main">
+<a href="../index.html">Home</a>
+<a href="../publications.html" aria-current="page">Publications</a>
+<a href="../projects.html">Projects</a>
+<a href="../blog/index.html">Blog</a>
+<a href="../experience.html">Experience</a>
+<a href="../patents.html">Patents</a>
+<a href="../service.html">Service</a>
+<a href="../cv.html">CV</a>
+</nav>
+</div></header>
+<main id="main"><div class="wrap">
+<article>
+<div class="kicker">Paper &middot; arXiv preprint, 2021</div>
+<h1>SPI-GAN: Towards Single-Pixel Imaging through Generative Adversarial Network</h1>
+<p class="byline"><span class="me">Nazmul Karim</span>, Nazanin Rahnavard</p>
+
+<p class="muted small"><span class="badge">arXiv</span>arXiv preprint arXiv:2107.01330</p>
+<div class="pub-links"><a href="https://arxiv.org/abs/2107.01330">paper</a>
+<a href="https://github.com/nazmul-karim170/SPI-GAN">code</a>
+<a href="../blog/spi-gan.html">blog</a></div>
+
+<div class="tldr"><strong>TL;DR</strong> SPI-GAN reconstructs single-pixel camera images from few measurements. A residual generator, trained with MSE, perceptual and adversarial losses, refines a fast closed-form estimate and is fast enough for single-pixel video.</div>
+
+<h2>Abstract</h2>
+<p>Single-pixel imaging is a novel imaging scheme that has gained popularity due to its huge computational gain and potential for a low-cost alternative to imaging beyond the visible spectrum. The traditional reconstruction methods struggle to produce a clear recovery when one limits the number of illumination patterns from a spatial light modulator. As a remedy, several deep-learning-based solutions have been proposed which lack good generalization ability due to the architectural setup and loss functions. In this paper, we propose a generative adversarial network-based reconstruction framework for single-pixel imaging, referred to as SPI-GAN. Our method can reconstruct images with 17.92 dB PSNR and 0.487 SSIM, even if the sampling ratio drops to 5%. This facilitates much faster reconstruction making our method suitable for single-pixel video. Furthermore, our ResNet-like architecture for the generator leads to useful representation learning that allows us to reconstruct completely unseen objects. The experimental results demonstrate that SPI-GAN achieves significant performance gain, e.g. near 3dB PSNR gain, over the current state-of-the-art method.</p>
+<h2>Method at a glance</h2>
+<figure class="diagram">
+  <svg viewBox="0 0 860 235" role="img" aria-labelledby="spi-gan-dt spi-gan-dd" xmlns="http://www.w3.org/2000/svg">
+    <title id="spi-gan-dt">SPI-GAN acquisition and reconstruction pipeline</title>
+    <desc id="spi-gan-dd">A scene is encoded by DMD binary patterns into single-pixel measurements, a closed-form minimum-l2-norm solution gives a noisy image, and a residual generator turns it into the final reconstruction; during training a discriminator and a combined MSE, perceptual and adversarial loss update the generator.</desc>
+    <defs><marker id="spi-gan-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+    <rect class="box" x="20" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="80" y="66" text-anchor="middle">Scene x</text>
+    <text class="small" x="80" y="86" text-anchor="middle">64×64 grayscale</text>
+    <rect class="box" x="160" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="220" y="66" text-anchor="middle">DMD patterns</text>
+    <text class="small" x="220" y="86" text-anchor="middle">K binary rows Φ</text>
+    <rect class="box" x="300" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="360" y="66" text-anchor="middle">Photodiode</text>
+    <text class="small" x="360" y="86" text-anchor="middle">y = Φx + q</text>
+    <rect class="box" x="440" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="500" y="66" text-anchor="middle">ℓ2 recovery</text>
+    <text class="small" x="500" y="86" text-anchor="middle">closed form, noisy</text>
+    <rect class="box acc" x="580" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="640" y="66" text-anchor="middle">Generator G</text>
+    <text class="small" x="640" y="86" text-anchor="middle">deep ResNet-like</text>
+    <rect class="box" x="720" y="40" width="120" height="60" rx="6"/>
+    <text class="label" x="780" y="66" text-anchor="middle">Output x̂</text>
+    <text class="small" x="780" y="86" text-anchor="middle">reconstruction</text>
+    <rect class="group" x="565" y="132" width="290" height="92" rx="6"/>
+    <text class="small" x="500" y="182" text-anchor="middle">training only</text>
+    <rect class="box acc" x="580" y="150" width="120" height="60" rx="6"/>
+    <text class="label" x="640" y="176" text-anchor="middle">Loss</text>
+    <text class="small" x="640" y="196" text-anchor="middle">MSE + VGG + adv.</text>
+    <rect class="box" x="720" y="150" width="120" height="60" rx="6"/>
+    <text class="label" x="780" y="176" text-anchor="middle">Discriminator</text>
+    <text class="small" x="780" y="196" text-anchor="middle">x̂ vs. real x</text>
+    <line class="edge" x1="140" y1="70" x2="158" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="280" y1="70" x2="298" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="420" y1="70" x2="438" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="560" y1="70" x2="578" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="700" y1="70" x2="718" y2="70" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="780" y1="100" x2="780" y2="148" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge" x1="720" y1="180" x2="702" y2="180" marker-end="url(#spi-gan-arr)"/>
+    <line class="edge dashed" x1="640" y1="150" x2="640" y2="102" marker-end="url(#spi-gan-arr)"/>
+  </svg>
+  <figcaption>The camera produces K ≪ N measurements. A one-shot minimum-ℓ2-norm solve gives a degraded image, and the residual generator turns it into the final reconstruction. The discriminator and the combined loss are used only to train the generator.</figcaption>
+</figure>
+<p>A longer, plain-language walkthrough of the problem, method, results and limitations is in the <a href="../blog/spi-gan.html">blog post</a>.</p>
+<h2>BibTeX</h2>
+<pre>@article{karim2021spigan,
+  author        = {Nazmul Karim and Nazanin Rahnavard},
+  title         = {{SPI-GAN}: Towards Single-Pixel Imaging through Generative Adversarial Network},
+  journal       = {arXiv preprint arXiv:2107.01330},
+  year          = {2021},
+  eprint        = {2107.01330},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  doi           = {10.48550/arXiv.2107.01330}
+}</pre>
+<p class="small"><a href="../bib/spi-gan.bib" download>Download .bib</a></p>
+</article>
+</div></main>
+<footer class="site-footer"><div class="wrap">
+&copy; 2026 Nazmul Karim &middot; Last updated December 2026
+</div></footer>
+</body>
+</html>

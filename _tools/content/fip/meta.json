@@ -1,0 +1,31 @@
+{
+  "slug": "fip",
+  "title": "Fisher Information guided Purification against Backdoor Attacks",
+  "authors": [
+    "Nazmul Karim",
+    "Abdullah Al Arafat",
+    "Adnan Siraj Rakin",
+    "Zhishan Guo",
+    "Nazanin Rahnavard"
+  ],
+  "equal_contribution": [
+    "Nazmul Karim",
+    "Abdullah Al Arafat"
+  ],
+  "venue_short": "ACM CCS 2024",
+  "venue_full": "Proceedings of the 2024 on ACM SIGSAC Conference on Computer and Communications Security (CCS '24)",
+  "year": 2024,
+  "doi": "10.1145/3658644.3690250",
+  "paper_url": "https://doi.org/10.1145/3658644.3690250",
+  "arxiv": "2409.00863",
+  "code_url": "https://github.com/nazmul-karim170/FIP",
+  "project_url": "",
+  "tldr": "Backdoored networks sit in sharper loss minima than benign ones. FIP purifies them by fine-tuning towards flatter minima with a Fisher-trace penalty, anchoring clean-relevant weights, and tuning only singular values for speed.",
+  "abstract": "Studies on backdoor attacks in recent years suggest that an adversary can compromise the integrity of a deep neural network (DNN) by manipulating a small set of training samples. Our analysis shows that such manipulation can make the backdoor model converge to a bad local minima, i.e., sharper minima as compared to a benign model. Intuitively, the backdoor can be purified by re-optimizing the model to smoother minima. However, a naïve adoption of any optimization targeting smoother minima can lead to sub-optimal purification techniques hampering the clean test accuracy. Hence, to effectively obtain such re-optimization, inspired by our novel perspective establishing the connection between backdoor removal and loss smoothness, we propose Fisher Information guided Purification (FIP), a novel backdoor purification framework. Proposed FIP consists of a couple of novel regularizers that aid the model in suppressing the backdoor effects and retaining the acquired knowledge of clean data distribution throughout the backdoor removal procedure through exploiting the knowledge of Fisher Information Matrix (FIM). In addition, we introduce an efficient variant of FIP, dubbed as Fast FIP, which reduces the number of tunable parameters significantly and obtains an impressive runtime gain of almost 5×. Extensive experiments show that the proposed method achieves state-of-the-art (SOTA) performance on a wide range of backdoor defense benchmarks: 5 different tasks -- Image Recognition, Object Detection, Video Action Recognition, 3D point Cloud, Language Generation; 11 different datasets including ImageNet, PASCAL VOC, UCF101; diverse model architectures spanning both CNN and vision transformer; 14 different backdoor attacks, e.g., Dynamic, WaNet, LIRA, ISSBA, etc.",
+  "bibtex": "@inproceedings{karim2024fip,\n  author    = {Nazmul Karim and Abdullah Al Arafat and Adnan Siraj Rakin and Zhishan Guo and Nazanin Rahnavard},\n  title     = {Fisher Information guided Purification against Backdoor Attacks},\n  booktitle = {Proceedings of the 2024 on {ACM} {SIGSAC} Conference on Computer and Communications Security, {CCS} 2024},\n  pages     = {4435--4449},\n  publisher = {{ACM}},\n  year      = {2024},\n  doi       = {10.1145/3658644.3690250}\n}",
+  "source_read": "arXiv:2409.00863v1 LaTeX source (main paper + appendix); arXiv abstract (LaTeX $5\\times$ rendered as 5×); Crossref/doi.org metadata and BibTeX for the ACM CCS 2024 paper (authors, pages 4435-4449)",
+  "todos": [
+    "Table numbers refer to the arXiv v1 version; numbering in the ACM camera-ready was not checked (ACM DL not reachable). BibTeX assembled from Crossref publisher metadata because DBLP was unreachable",
+    "The paper's prose swaps the CIFAR-10 averages (writes 2.28% ASR drop / 95.86% ACC); the post uses the Table 1 values (95.86 ASR drop, 2.28 ACC drop)"
+  ]
+}
